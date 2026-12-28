@@ -1,0 +1,501 @@
+symbol,isin,sector,market_cap_bucket
+360ONE,INE466L01038,Financial Services,mid_cap
+AADHARHFC,INE883F01010,Financial Services,small_cap
+AARTIIND,INE769A01020,Materials,small_cap
+AAVAS,INE216P01012,Financial Services,small_cap
+ABB,INE117A01022,Industrials,large_cap
+ABBOTINDIA,INE358A01014,Healthcare,mid_cap
+ABCAPITAL,INE674K01013,Financial Services,mid_cap
+ABDL,INE552Z01027,Consumer Goods,small_cap
+ABREL,INE055A01016,Real Estate,small_cap
+ABSLAMC,INE404A01024,Financial Services,small_cap
+ACC,INE012A01025,Materials,small_cap
+ACE,INE731H01025,Industrials,small_cap
+ACMESOLAR,INE622W01025,Energy,small_cap
+ACUTAAS,INE00FF01025,Healthcare,small_cap
+ADANIENSOL,INE931S01010,Energy,large_cap
+ADANIENT,INE423A01024,Materials,large_cap
+ADANIGREEN,INE364U01010,Energy,large_cap
+ADANIPORTS,INE742F01042,Industrials,large_cap
+ADANIPOWER,INE814H01029,Energy,large_cap
+AEGISLOG,INE208C01025,Energy,small_cap
+AEGISVOPAK,INE0INX01018,Energy,small_cap
+AETHER,INE0BWX01014,Materials,small_cap
+AFCONS,INE101I01011,Industrials,small_cap
+AFFLE,INE00WC01027,Information Technology,small_cap
+AIAENG,INE212H01026,Industrials,mid_cap
+AIIL,INE206F01022,Financial Services,mid_cap
+AJANTPHARM,INE031B01049,Healthcare,mid_cap
+ALKEM,INE540L01014,Healthcare,mid_cap
+AMBER,INE371P01015,Consumer Goods,small_cap
+AMBUJACEM,INE079A01024,Materials,large_cap
+ANANDRATHI,INE463V01026,Financial Services,small_cap
+ANANTRAJ,INE242C01024,Real Estate,small_cap
+ANGELONE,INE732I01021,Financial Services,small_cap
+ANTHEM,INE0CZ201020,Healthcare,mid_cap
+ANURAS,INE930P01018,Materials,small_cap
+APARINDS,INE372A01015,Industrials,mid_cap
+APLAPOLLO,INE702C01027,Industrials,mid_cap
+APOLLOHOSP,INE437A01024,Healthcare,large_cap
+APOLLOTYRE,INE438A01022,Consumer Goods,small_cap
+APTUS,INE852O01025,Financial Services,small_cap
+ARE&M,INE885A01032,Consumer Goods,small_cap
+ASAHIINDIA,INE439A01020,Consumer Goods,small_cap
+ASHOKLEY,INE208A01029,Industrials,mid_cap
+ASIANPAINT,INE021A01026,Consumer Goods,large_cap
+ASTERDM,INE914M01019,Healthcare,mid_cap
+ASTRAL,INE006I01046,Industrials,mid_cap
+ATGL,INE399L01023,Energy,mid_cap
+ATHERENERG,INE0LEZ01016,Consumer Goods,small_cap
+ATUL,INE100A01010,Materials,small_cap
+AUBANK,INE949L01017,Financial Services,mid_cap
+AUROPHARMA,INE406A01037,Healthcare,mid_cap
+AVANTIFEED,INE871C01038,Consumer Goods,small_cap
+AWL,INE699H01024,Consumer Goods,small_cap
+AXISBANK,INE238A01034,Financial Services,large_cap
+AZAD,INE02IJ01035,Industrials,small_cap
+BAGMANE,INE2OVN25015,Real Estate,small_cap
+BAJAJ-AUTO,INE917I01010,Consumer Goods,large_cap
+BAJAJFINSV,INE918I01026,Financial Services,large_cap
+BAJAJHFL,INE377Y01014,Financial Services,mid_cap
+BAJAJHLDNG,INE118A01012,Financial Services,large_cap
+BAJFINANCE,INE296A01032,Financial Services,large_cap
+BALKRISIND,INE787D01026,Consumer Goods,mid_cap
+BALRAMCHIN,INE119A01028,Consumer Goods,small_cap
+BANDHANBNK,INE545U01014,Financial Services,small_cap
+BANKBARODA,INE028A01039,Financial Services,large_cap
+BANKINDIA,INE084A01016,Financial Services,mid_cap
+BATAINDIA,INE176A01028,Consumer Goods,small_cap
+BBOX,INE676A01027,Information Technology,small_cap
+BDL,INE171Z01026,Industrials,mid_cap
+BEL,INE263A01024,Industrials,large_cap
+BELRISE,INE894V01022,Consumer Goods,small_cap
+BEML,INE258A01024,Industrials,small_cap
+BERGEPAINT,INE463A01038,Consumer Goods,mid_cap
+BHARATCOAL,INE05XR01022,Energy,small_cap
+BHARATFORG,INE465A01025,Consumer Goods,mid_cap
+BHARTIARTL,INE397D01024,Communication Services,large_cap
+BHARTIHEXA,INE343G01021,Communication Services,mid_cap
+BHEL,INE257A01026,Industrials,mid_cap
+BIOCON,INE376G01013,Healthcare,mid_cap
+BIRET,INE0FDU25010,Real Estate,small_cap
+BLS,INE153T01027,Consumer Goods,small_cap
+BLUESTARCO,INE472A01039,Consumer Goods,mid_cap
+BOSCHLTD,INE323A01034,Consumer Goods,large_cap
+BPCL,INE029A01011,Energy,large_cap
+BRIGADE,INE791I01019,Real Estate,small_cap
+BRITANNIA,INE216A01030,Consumer Goods,large_cap
+BSE,INE118H01025,Financial Services,large_cap
+BSOFT,INE836A01035,Information Technology,small_cap
+CAMS,INE596I01020,Financial Services,small_cap
+CANBK,INE476A01022,Financial Services,large_cap
+CANFINHOME,INE477A01020,Financial Services,small_cap
+CANHLIFE,INE01TY01017,Financial Services,small_cap
+CAPLIPOINT,INE475E01026,Healthcare,small_cap
+CARBORUNIV,INE120A01034,Industrials,small_cap
+CARTRADE,INE290S01011,Consumer Goods,small_cap
+CASTROLIND,INE172A01027,Energy,small_cap
+CCL,INE421D01022,Consumer Goods,small_cap
+CDSL,INE736A01011,Financial Services,small_cap
+CEATLTD,INE482A01020,Consumer Goods,small_cap
+CEMPRO,INE686A01026,Industrials,small_cap
+CENTRALBK,INE483A01010,Financial Services,small_cap
+CESC,INE486A01021,Energy,small_cap
+CGCL,INE180C01042,Financial Services,small_cap
+CGPOWER,INE067A01029,Industrials,large_cap
+CHAMBLFERT,INE085A01013,Materials,small_cap
+CHENNPETRO,INE178A01016,Energy,small_cap
+CHOICEIN,INE102B01014,Financial Services,small_cap
+CHOLAFIN,INE121A01024,Financial Services,large_cap
+CHOLAHLDNG,INE149A01033,Financial Services,small_cap
+CIEINDIA,INE536H01010,Consumer Goods,small_cap
+CIPLA,INE059A01026,Healthcare,large_cap
+CLEAN,INE227W01023,Materials,small_cap
+CLEANMAX,INE647U01026,Energy,small_cap
+CMPDI,INE05HV01027,Industrials,small_cap
+COALINDIA,INE522F01014,Energy,large_cap
+COCHINSHIP,INE704P01025,Industrials,mid_cap
+COFORGE,INE591G01025,Information Technology,mid_cap
+COHANCE,INE03QK01018,Healthcare,small_cap
+COLPAL,INE259A01022,Consumer Goods,mid_cap
+CONCOR,INE111A01025,Industrials,mid_cap
+CONCORDBIO,INE338H01029,Healthcare,small_cap
+COROMANDEL,INE169A01031,Materials,mid_cap
+CPPLUS,INE819V01029,Industrials,small_cap
+CRAFTSMAN,INE00LO01017,Consumer Goods,small_cap
+CREDITACC,INE741K01010,Financial Services,small_cap
+CRISIL,INE007A01025,Financial Services,mid_cap
+CROMPTON,INE299U01018,Consumer Goods,small_cap
+CUB,INE491A01021,Financial Services,small_cap
+CUMMINSIND,INE298A01020,Industrials,large_cap
+CUPID,INE509F01029,Consumer Goods,small_cap
+CYIENT,INE136B01020,Information Technology,small_cap
+DABUR,INE016A01026,Consumer Goods,mid_cap
+DALBHARAT,INE00R701025,Materials,mid_cap
+DATAPATTNS,INE0IX101010,Industrials,small_cap
+DEEPAKFERT,INE501A01019,Materials,small_cap
+DEEPAKNTR,INE288B01029,Materials,small_cap
+DELHIVERY,INE148O01028,Industrials,small_cap
+DEVYANI,INE872J01023,Consumer Goods,small_cap
+DIVISLAB,INE361B01024,Healthcare,large_cap
+DIXON,INE935N01020,Consumer Goods,mid_cap
+DLF,INE271C01023,Real Estate,large_cap
+DMART,INE192R01011,Consumer Goods,large_cap
+DOMS,INE321T01012,Consumer Goods,small_cap
+DRREDDY,INE089A01031,Healthcare,large_cap
+ECLERX,INE738I01010,Industrials,small_cap
+EICHERMOT,INE066A01021,Consumer Goods,large_cap
+EIDPARRY,INE126A01031,Consumer Goods,small_cap
+EIHOTEL,INE230A01023,Consumer Goods,small_cap
+ELECON,INE205B01031,Industrials,small_cap
+ELGIEQUIP,INE285A01027,Industrials,small_cap
+EMAMILTD,INE548C01032,Consumer Goods,small_cap
+EMBASSY,INE041025011,Real Estate,mid_cap
+EMCURE,INE168P01015,Healthcare,small_cap
+EMMVEE,INE1C6T01020,Industrials,small_cap
+ENDURANCE,INE913H01037,Consumer Goods,mid_cap
+ENGINERSIN,INE510A01028,Industrials,small_cap
+ENRIN,INE1NPP01017,Industrials,large_cap
+ESCORTS,INE042A01014,Industrials,mid_cap
+ETERNAL,INE758T01015,Consumer Goods,large_cap
+EXIDEIND,INE302A01020,Consumer Goods,mid_cap
+FACT,INE188A01015,Materials,mid_cap
+FEDERALBNK,INE171A01029,Financial Services,mid_cap
+FINCABLES,INE235A01022,Industrials,small_cap
+FIRSTCRY,INE02RE01045,Consumer Goods,small_cap
+FIVESTAR,INE128S01021,Financial Services,small_cap
+FLUOROCHEM,INE09N301011,Materials,mid_cap
+FORCEMOT,INE451A01017,Consumer Goods,small_cap
+FORTIS,INE061F01013,Healthcare,mid_cap
+FRACTAL,INE212S01015,Information Technology,small_cap
+FSL,INE684F01012,Industrials,small_cap
+GABRIEL,INE524A01029,Consumer Goods,small_cap
+GAIL,INE129A01019,Energy,large_cap
+GALLANTT,INE297H01019,Industrials,small_cap
+GESHIP,INE017A01032,Industrials,small_cap
+GICRE,INE481Y01014,Financial Services,mid_cap
+GILLETTE,INE322A01010,Consumer Goods,small_cap
+GLAND,INE068V01023,Healthcare,small_cap
+GLAXO,INE159A01016,Healthcare,mid_cap
+GLENMARK,INE935A01035,Healthcare,mid_cap
+GMDCLTD,INE131A01031,Materials,small_cap
+GMRAIRPORT,INE776C01039,Industrials,mid_cap
+GODFRYPHLP,INE260B01028,Consumer Goods,mid_cap
+GODREJCP,INE102D01028,Consumer Goods,large_cap
+GODREJIND,INE233A01035,Industrials,mid_cap
+GODREJPROP,INE484J01027,Real Estate,mid_cap
+GPIL,INE177H01039,Industrials,small_cap
+GRANULES,INE101D01020,Healthcare,small_cap
+GRAPHITE,INE371A01025,Industrials,small_cap
+GRASIM,INE047A01021,Materials,large_cap
+GRAVITA,INE024L01027,Materials,small_cap
+GROWW,INE0HOQ01053,Financial Services,mid_cap
+GRSE,INE382Z01011,Industrials,small_cap
+GVT&D,INE200A01026,Industrials,mid_cap
+HAL,INE066F01020,Industrials,large_cap
+HAVELLS,INE176B01034,Consumer Goods,mid_cap
+HBLENGINE,INE292B01021,Industrials,small_cap
+HCLTECH,INE860A01027,Information Technology,large_cap
+HDBFS,INE756I01012,Financial Services,mid_cap
+HDFCAMC,INE127D01025,Financial Services,large_cap
+HDFCBANK,INE040A01034,Financial Services,large_cap
+HDFCLIFE,INE795G01014,Financial Services,large_cap
+HEGAM,INE545A01024,Industrials,small_cap
+HEROMOTOCO,INE158A01026,Consumer Goods,mid_cap
+HEXT,INE093A01041,Information Technology,mid_cap
+HFCL,INE548A01028,Communication Services,small_cap
+HINDALCO,INE038A01020,Materials,large_cap
+HINDCOPPER,INE531E01026,Materials,mid_cap
+HINDPETRO,INE094A01015,Energy,mid_cap
+HINDUNILVR,INE030A01027,Consumer Goods,large_cap
+HINDZINC,INE267A01025,Materials,large_cap
+HOMEFIRST,INE481N01025,Financial Services,small_cap
+HONASA,INE0J5401028,Consumer Goods,small_cap
+HONAUT,INE671A01010,Industrials,small_cap
+HSCL,INE019C01026,Materials,small_cap
+HUDCO,INE031A01017,Financial Services,mid_cap
+HYUNDAI,INE0V6F01027,Consumer Goods,large_cap
+ICICIAMC,INE346A01027,Financial Services,mid_cap
+ICICIBANK,INE090A01021,Financial Services,large_cap
+ICICIGI,INE765G01017,Financial Services,mid_cap
+ICICILIFE,INE726G01019,Financial Services,mid_cap
+IDBI,INE008A01015,Financial Services,small_cap
+IDEA,INE669E01016,Communication Services,large_cap
+IDFCFIRSTB,INE092T01019,Financial Services,mid_cap
+IEX,INE022Q01020,Financial Services,small_cap
+IFCI,INE039A01010,Financial Services,small_cap
+IGIL,INE0Q9301021,Industrials,small_cap
+IGL,INE203G01027,Energy,small_cap
+IIFL,INE530B01024,Financial Services,small_cap
+IKS,INE115Q01022,Information Technology,small_cap
+INDHOTEL,INE053A01029,Consumer Goods,mid_cap
+INDIACEM,INE383A01012,Materials,small_cap
+INDIAMART,INE933S01016,Consumer Goods,small_cap
+INDIANB,INE562A01011,Financial Services,mid_cap
+INDIGO,INE646L01027,Industrials,large_cap
+INDUSINDBK,INE095A01012,Financial Services,mid_cap
+INDUSTOWER,INE121J01017,Communication Services,mid_cap
+INFY,INE009A01021,Information Technology,large_cap
+INOXINDIA,INE616N01034,Industrials,small_cap
+INOXWIND,INE066P01011,Industrials,small_cap
+INTELLECT,INE306R01017,Information Technology,small_cap
+IOB,INE565A01014,Financial Services,mid_cap
+IOC,INE242A01010,Energy,large_cap
+IPCALAB,INE571A01038,Healthcare,mid_cap
+IRB,INE821I01022,Industrials,small_cap
+IRCON,INE962Y01021,Industrials,small_cap
+IRCTC,INE335Y01020,Consumer Goods,mid_cap
+IREDA,INE202E01016,Financial Services,mid_cap
+IRFC,INE053F01010,Financial Services,large_cap
+ITC,INE154A01025,Consumer Goods,large_cap
+ITCHOTELS,INE379A01028,Consumer Goods,mid_cap
+ITI,INE248A01017,Communication Services,small_cap
+J&KBANK,INE168A01041,Financial Services,small_cap
+JAINREC,INE0YD401026,Materials,small_cap
+JBMA,INE927D01051,Consumer Goods,small_cap
+JINDALSAW,INE324A01032,Industrials,small_cap
+JINDALSTEL,INE749A01030,Materials,large_cap
+JIOFIN,INE758E01017,Financial Services,large_cap
+JKCEMENT,INE823G01014,Materials,mid_cap
+JKTYRE,INE573A01042,Consumer Goods,small_cap
+JMFINANCIL,INE780C01023,Financial Services,small_cap
+JPPOWER,INE351F01018,Energy,small_cap
+JSL,INE220G01021,Materials,mid_cap
+JSWCEMENT,INE718I01012,Materials,small_cap
+JSWENERGY,INE121E01018,Energy,mid_cap
+JSWINFRA,INE880J01026,Industrials,mid_cap
+JSWSTEEL,INE019A01038,Materials,large_cap
+JUBLFOOD,INE797F01020,Consumer Goods,mid_cap
+JUBLINGREA,INE0BY001018,Materials,small_cap
+JWL,INE209L01016,Industrials,small_cap
+JYOTICNC,INE980O01024,Industrials,small_cap
+KAJARIACER,INE217B01036,Consumer Goods,small_cap
+KALYANKJIL,INE303R01014,Consumer Goods,mid_cap
+KARURVYSYA,INE036D01028,Financial Services,small_cap
+KAYNES,INE918Z01012,Industrials,small_cap
+KEC,INE389H01022,Industrials,small_cap
+KEI,INE878B01027,Industrials,mid_cap
+KFINTECH,INE138Y01010,Financial Services,small_cap
+KIMS,INE967H01025,Healthcare,small_cap
+KIRLOSBROS,INE732A01036,Industrials,small_cap
+KIRLOSENG,INE146L01010,Industrials,small_cap
+KOTAKBANK,INE237A01036,Financial Services,large_cap
+KPIL,INE220B01022,Industrials,small_cap
+KPITTECH,INE04I401011,Information Technology,small_cap
+KPRMILL,INE930H01031,Consumer Goods,mid_cap
+KSB,INE999A01023,Industrials,small_cap
+LALPATHLAB,INE600L01024,Healthcare,small_cap
+LAURUSLABS,INE947Q01028,Healthcare,mid_cap
+LEMONTREE,INE970X01018,Consumer Goods,small_cap
+LENSKART,INE956O01016,Consumer Goods,mid_cap
+LGEINDIA,INE324D01010,Consumer Goods,mid_cap
+LICHSGFIN,INE115A01026,Financial Services,mid_cap
+LICI,INE0J1Y01017,Financial Services,mid_cap
+LINDEINDIA,INE473A01011,Materials,mid_cap
+LLOYDSME,INE281B01032,Materials,mid_cap
+LODHA,INE670K01029,Real Estate,mid_cap
+LT,INE018A01030,Industrials,large_cap
+LTF,INE498L01015,Financial Services,mid_cap
+LTFOODS,INE818H01020,Consumer Goods,small_cap
+LTM,INE214T01019,Information Technology,large_cap
+LTTS,INE010V01017,Information Technology,mid_cap
+LUPIN,INE326A01037,Healthcare,mid_cap
+M&M,INE101A01026,Consumer Goods,large_cap
+M&MFIN,INE774D01024,Financial Services,mid_cap
+MAHABANK,INE457A01014,Financial Services,mid_cap
+MANAPPURAM,INE522D01027,Financial Services,small_cap
+MANKIND,INE634S01028,Healthcare,mid_cap
+MARICO,INE196A01026,Consumer Goods,mid_cap
+MARUTI,INE585B01010,Consumer Goods,large_cap
+MAXHEALTH,INE027H01010,Healthcare,large_cap
+MAZDOCK,INE249Z01020,Industrials,large_cap
+MCX,INE745G01043,Financial Services,mid_cap
+MEDANTA,INE474Q01031,Healthcare,mid_cap
+MEESHO,INE0VDM01015,Consumer Goods,mid_cap
+MFSL,INE180A01020,Financial Services,mid_cap
+MGL,INE002S01010,Energy,small_cap
+MINDACORP,INE842C01021,Consumer Goods,small_cap
+MMTC,INE123F01029,Industrials,small_cap
+MOTHERSON,INE775A01035,Consumer Goods,large_cap
+MOTILALOFS,INE338I01027,Financial Services,mid_cap
+MPHASIS,INE356A01018,Information Technology,mid_cap
+MRF,INE883A01011,Consumer Goods,mid_cap
+MRPL,INE103A01014,Energy,small_cap
+MSUMI,INE0FS801015,Consumer Goods,small_cap
+MTARTECH,INE864I01014,Industrials,small_cap
+MUTHOOTFIN,INE414G01012,Financial Services,large_cap
+NAM-INDIA,INE298J01013,Financial Services,mid_cap
+NATCOPHARM,INE987B01026,Healthcare,small_cap
+NATIONALUM,INE139A01034,Materials,mid_cap
+NAUKRI,INE663F01032,Consumer Goods,mid_cap
+NAVA,INE725A01030,Energy,small_cap
+NAVINFLUOR,INE048G01026,Materials,small_cap
+NBCC,INE095N01031,Industrials,small_cap
+NCC,INE868B01028,Industrials,small_cap
+NESTLEIND,INE239A01024,Consumer Goods,large_cap
+NETWEB,INE0NT901020,Information Technology,small_cap
+NEULANDLAB,INE794A01010,Healthcare,small_cap
+NH,INE410P01011,Healthcare,mid_cap
+NHPC,INE848E01016,Energy,mid_cap
+NIACL,INE470Y01017,Financial Services,small_cap
+NLCINDIA,INE589A01014,Energy,mid_cap
+NMDC,INE584A01023,Materials,mid_cap
+NSLNISP,INE0NNS01018,Materials,small_cap
+NTPC,INE733E01010,Energy,large_cap
+NTPCGREEN,INE0ONG01011,Energy,mid_cap
+NUVAMA,INE531F01023,Financial Services,small_cap
+NUVOCO,INE118D01016,Materials,small_cap
+NYKAA,INE388Y01029,Consumer Goods,mid_cap
+OBEROIRLTY,INE093I01010,Real Estate,mid_cap
+OFSS,INE881D01027,Information Technology,mid_cap
+OIL,INE274J01014,Energy,mid_cap
+OLAELEC,INE0LXG01040,Consumer Goods,small_cap
+OLECTRA,INE260D01016,Consumer Goods,small_cap
+ONESOURCE,INE013P01021,Healthcare,small_cap
+ONGC,INE213A01029,Energy,large_cap
+PAGEIND,INE761H01022,Consumer Goods,mid_cap
+PARADEEP,INE088F01024,Materials,small_cap
+PATANJALI,INE619A01035,Consumer Goods,mid_cap
+PAYTM,INE982J01020,Financial Services,mid_cap
+PCBL,INE602A01031,Materials,small_cap
+PERSISTENT,INE262H01021,Information Technology,mid_cap
+PETRONET,INE347G01014,Energy,mid_cap
+PFC,INE134E01011,Financial Services,large_cap
+PFOCUS,INE367G01038,Communication Services,small_cap
+PGEL,INE457L01029,Consumer Goods,small_cap
+PHOENIXLTD,INE211B01039,Real Estate,mid_cap
+PIDILITIND,INE318A01026,Materials,large_cap
+PIIND,INE603J01030,Materials,mid_cap
+PINELABS,INE15B701018,Financial Services,small_cap
+PIRAMALFIN,INE202B01038,Financial Services,mid_cap
+PNB,INE160A01022,Financial Services,large_cap
+PNBHOUSING,INE572E01012,Financial Services,small_cap
+POLICYBZR,INE417T01026,Financial Services,mid_cap
+POLYCAB,INE455K01017,Industrials,large_cap
+POLYMED,INE205C01021,Healthcare,small_cap
+POONAWALLA,INE511C01022,Financial Services,small_cap
+POWERGRID,INE752E01010,Energy,large_cap
+POWERINDIA,INE07Y701011,Industrials,large_cap
+PPLPHARMA,INE0DK501011,Healthcare,small_cap
+PREMIERENE,INE0BS701011,Industrials,mid_cap
+PRESTIGE,INE811K01011,Real Estate,mid_cap
+PRIVISCL,INE959A01019,Materials,small_cap
+PTCIL,INE596F01018,Industrials,small_cap
+PVRINOX,INE191H01014,Communication Services,small_cap
+PWL,INE0LP301011,Consumer Goods,small_cap
+RADICO,INE944F01028,Consumer Goods,mid_cap
+RAILTEL,INE0DD101019,Communication Services,small_cap
+RAINBOW,INE961O01016,Healthcare,small_cap
+RAMCOCEM,INE331A01037,Materials,small_cap
+RBLBANK,INE976G01028,Financial Services,small_cap
+RECLTD,INE020B01018,Financial Services,mid_cap
+REDINGTON,INE891D01026,Industrials,small_cap
+RELIANCE,INE002A01018,Energy,large_cap
+RHIM,INE743M01012,Industrials,small_cap
+RITES,INE320J01015,Industrials,small_cap
+RKFORGE,INE399G01023,Consumer Goods,small_cap
+RPOWER,INE614G01033,Energy,small_cap
+RRKABEL,INE777K01022,Industrials,small_cap
+RUBICON,INE506V01022,Healthcare,small_cap
+RVNL,INE415G01027,Industrials,mid_cap
+SAGILITY,INE0W2G01015,Information Technology,small_cap
+SAIL,INE114A01011,Materials,mid_cap
+SAILIFE,INE570L01029,Healthcare,small_cap
+SAMMAANCAP,INE148I01020,Financial Services,small_cap
+SANSERA,INE953O01021,Consumer Goods,small_cap
+SARDAEN,INE385C01021,Materials,small_cap
+SBICARD,INE018E01016,Financial Services,mid_cap
+SBILIFE,INE123W01016,Financial Services,large_cap
+SBIN,INE062A01020,Financial Services,large_cap
+SCHAEFFLER,INE513A01022,Consumer Goods,mid_cap
+SCHNEIDER,INE839M01018,Industrials,small_cap
+SCI,INE109A01011,Industrials,small_cap
+SHREECEM,INE070A01015,Materials,mid_cap
+SHRIPISTON,INE526E01018,Consumer Goods,small_cap
+SHRIRAMFIN,INE721A01047,Financial Services,large_cap
+SHYAMMETL,INE810G01011,Industrials,small_cap
+SIEMENS,INE003A01024,Industrials,large_cap
+SIGNATURE,INE903U01023,Real Estate,small_cap
+SJVN,INE002L01015,Energy,small_cap
+SOBHA,INE671H01015,Real Estate,small_cap
+SOLARINDS,INE343H01029,Materials,large_cap
+SONACOMS,INE073K01018,Consumer Goods,small_cap
+SRF,INE647A01010,Materials,mid_cap
+STARHEALTH,INE575P01011,Financial Services,small_cap
+STLTECH,INE089C01029,Communication Services,small_cap
+SUMICHEM,INE258G01013,Materials,small_cap
+SUNDARMFIN,INE660A01013,Financial Services,mid_cap
+SUNPHARMA,INE044A01036,Healthcare,large_cap
+SUNTV,INE424H01027,Communication Services,small_cap
+SUPREMEIND,INE195A01028,Industrials,mid_cap
+SUZLON,INE040H01021,Industrials,mid_cap
+SWANCORP,INE665A01038,Materials,small_cap
+SWIGGY,INE00H001014,Consumer Goods,mid_cap
+SYNGENE,INE398R01022,Healthcare,small_cap
+SYRMA,INE0DYJ01015,Industrials,small_cap
+TARIL,INE763I01026,Industrials,small_cap
+TATACAP,INE976I01016,Financial Services,large_cap
+TATACHEM,INE092A01019,Materials,small_cap
+TATACOMM,INE151A01013,Communication Services,mid_cap
+TATACONSUM,INE192A01025,Consumer Goods,large_cap
+TATAELXSI,INE670A01012,Information Technology,small_cap
+TATAINVEST,INE672A01026,Financial Services,mid_cap
+TATAPOWER,INE245A01021,Energy,large_cap
+TATASTEEL,INE081A01020,Materials,large_cap
+TATATECH,INE142M01025,Information Technology,small_cap
+TBOTEK,INE673O01025,Consumer Goods,small_cap
+TCS,INE467B01029,Information Technology,large_cap
+TDPOWERSYS,INE419M01035,Industrials,small_cap
+TECHM,INE669C01036,Information Technology,large_cap
+TECHNOE,INE285K01026,Industrials,small_cap
+TEGA,INE011K01018,Industrials,small_cap
+TEJASNET,INE010J01012,Communication Services,small_cap
+TENNIND,INE19RI01016,Consumer Goods,small_cap
+THANGAMAYL,INE085J01014,Consumer Goods,small_cap
+THERMAX,INE152A01029,Industrials,mid_cap
+TIINDIA,INE974X01010,Consumer Goods,mid_cap
+TIMKEN,INE325A01013,Industrials,small_cap
+TITAGARH,INE615H01020,Industrials,small_cap
+TITAN,INE280A01028,Consumer Goods,large_cap
+TMCV,INE1TAE01010,Industrials,large_cap
+TMPV,INE155A01022,Consumer Goods,large_cap
+TORNTPHARM,INE685A01028,Healthcare,large_cap
+TORNTPOWER,INE813H01021,Energy,mid_cap
+TRENT,INE849A01020,Consumer Goods,large_cap
+TRIDENT,INE064C01022,Consumer Goods,small_cap
+TRITURBINE,INE152M01016,Industrials,small_cap
+TTML,INE517B01013,Communication Services,small_cap
+TVSMOTOR,INE494B01023,Consumer Goods,large_cap
+UBL,INE686F01025,Consumer Goods,mid_cap
+UCOBANK,INE691A01018,Financial Services,small_cap
+ULTRACEMCO,INE481G01011,Materials,large_cap
+UNIONBANK,INE692A01016,Financial Services,large_cap
+UNITDSPR,INE854D01024,Consumer Goods,mid_cap
+UNOMINDA,INE405E01023,Consumer Goods,mid_cap
+UPL,INE628A01036,Materials,mid_cap
+URBANCO,INE0CAZ01013,Consumer Goods,small_cap
+USHAMART,INE228A01035,Industrials,small_cap
+UTIAMC,INE094J01016,Financial Services,small_cap
+VAML,INE1CDF01017,Materials,large_cap
+VBL,INE200M01039,Consumer Goods,large_cap
+VEDL,INE205A01025,Materials,large_cap
+VEDPOWER,INE694L01019,Energy,small_cap
+VIJAYA,INE043W01024,Healthcare,small_cap
+VISL,INE1CLE01013,Materials,small_cap
+VMM,INE01EA01019,Consumer Goods,mid_cap
+VOGL,INE704J01044,Energy,small_cap
+VOLTAS,INE226A01021,Consumer Goods,mid_cap
+VTL,INE825A01020,Consumer Goods,small_cap
+WAAREEENER,INE377N01017,Industrials,mid_cap
+WELCORP,INE191B01025,Industrials,small_cap
+WELSPUNLIV,INE192B01031,Consumer Goods,small_cap
+WHIRLPOOL,INE716A01013,Consumer Goods,small_cap
+WIPRO,INE075A01022,Information Technology,large_cap
+WOCKPHARMA,INE049B01025,Healthcare,small_cap
+YESBANK,INE528G01035,Financial Services,mid_cap
+ZEEL,INE256A01028,Communication Services,small_cap
+ZENSARTECH,INE520A01027,Information Technology,small_cap
+ZENTEC,INE251B01027,Industrials,small_cap
+ZFCVINDIA,INE342J01019,Consumer Goods,small_cap
+ZYDUSLIFE,INE010B01027,Healthcare,large_cap
+ZYDUSWELL,INE768C01028,Consumer Goods,small_cap

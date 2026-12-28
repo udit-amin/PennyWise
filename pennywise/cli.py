@@ -11,28 +11,28 @@ from pennywise.graph.workflow import run_pennywise
 from pennywise.snapshot import Snapshot, snapshot_path
 from pennywise.tagging import build_snapshot
 
-app = typer.Typer(help="PennyWise — agentic stock advice for Groww portfolios.")
-login_app = typer.Typer(help="Authenticate with Groww or Google.")
+app = typer.Typer(help="PennyWise — agentic stock advice for Groww and Kotak Neo portfolios.")
+login_app = typer.Typer(help="Connect a brokerage account.")
 app.add_typer(login_app, name="login")
 console = Console()
 
 
-def _require_groww() -> None:
-    """Exit with a clear message if Groww account is not linked."""
-    from pennywise.credentials import is_logged_in_groww
-    if not is_logged_in_groww():
+def _require_broker() -> None:
+    """Exit with a clear message if no brokerage account is linked."""
+    from pennywise.connectors.registry import linked_brokers
+    if not linked_brokers():
         console.print(
-            "\n[red]Groww account not linked.[/red]\n"
-            "Run:  [bold]pennywise login groww[/bold]\n"
+            "\n[red]No brokerage account linked.[/red]\n"
+            "Run:  [bold]pennywise login groww[/bold]  or  [bold]pennywise login kotak[/bold]\n"
         )
         raise SystemExit(1)
 
 
 @app.command()
 def snapshot() -> None:
-    """Fetch holdings + LTP + sector/industry tags from Groww and Screener,
+    """Fetch holdings + LTP + sector/industry tags from your brokers and Screener,
     persist to ~/.pennywise/snapshot.json, and render the tagged portfolio."""
-    _require_groww()
+    _require_broker()
     with Progress(
         SpinnerColumn(),
         TextColumn("[bold]{task.description}"),
@@ -63,7 +63,7 @@ def risk(
 ) -> None:
     """Analyse the on-disk snapshot: industry tagging is already done, so this
     is pure concentration math + LLM narrative commentary (no external HTTP)."""
-    _require_groww()
+    _require_broker()
     snap = _ensure_snapshot(fresh=fresh, max_age_s=max_age_min * 60)
     state = {
         "holdings": list(snap.holdings),
@@ -87,7 +87,7 @@ def risk(
 @app.command()
 def recommend(focus: str = typer.Option("all", help="all | gaps | rebalance | new")) -> None:
     """Run the full LangGraph workflow and print recommendations."""
-    _require_groww()
+    _require_broker()
     result = run_pennywise(focus=focus)
     _render_recommendations(result)
 
@@ -106,7 +106,7 @@ def chat(
     fundamentals (Screener) + technicals (yfinance) + news (Moneycontrol),
     and the full recommendation workflow.
     """
-    _require_groww()
+    _require_broker()
     # Imported lazily — chat pulls in the Anthropic SDK + rich.markdown,
     # neither of which `snapshot` or `risk` need.
     from pennywise.chat import run_chat
@@ -280,15 +280,33 @@ def _render_recommendations(result: dict) -> None:
 
 @login_app.command("groww")
 def login_groww() -> None:
-    """Authenticate with Groww (API key + secret) and store credentials locally.
-
-    Opens the Groww developer portal, prompts for your API Key and Secret,
-    validates them against Groww's token endpoint, and persists everything
-    to ~/.pennywise/credentials.json.  Subsequent commands use the stored
-    credentials automatically — no need to set GROWW_API_KEY in .env.
-    """
+    """Connect Groww by signing in to your account in the browser."""
     from pennywise.login import login_groww as _login_groww
     _login_groww(console)
+
+
+@login_app.command("kotak")
+def login_kotak() -> None:
+    """Connect Kotak Neo by scanning a QR code with the Kotak Neo app."""
+    from pennywise.login import login_kotak as _login_kotak
+    _login_kotak(console)
+
+
+# ────────────────────────── MCP connector ────────────────────────────
+
+
+@app.command()
+def mcp(
+    only: str | None = typer.Option(None, "--only", help="Expose one broker: groww | kotak."),
+) -> None:
+    """Run PennyWise as a local MCP connector, for Claude Desktop and others."""
+    from pennywise.connectors.registry import BROKERS
+    from pennywise.mcp.server import create_server
+
+    if only and only not in BROKERS:
+        raise typer.BadParameter(f"choose one of: {', '.join(BROKERS)}", param_hint="--only")
+    # stdout carries the protocol, so nothing else may print there.
+    create_server(only).run(show_banner=False)
 
 
 if __name__ == "__main__":

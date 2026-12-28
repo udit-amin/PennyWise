@@ -7,10 +7,54 @@ user-facing impact; see `git log` for the full commit history.
 
 ## Unreleased
 
+### Added
+- **Claude plugin** (`plugin/`): portfolio allocation, risk and charts in any
+  Claude chat, including on phones. Works from a holdings statement, a
+  screenshot or a connected broker; no broker login, API key or server.
+- **Stock research in Claude**: `find_stocks` screens the Nifty 500 and
+  `research_stocks` compares the best, covering fundamentals, analysts, trend, red
+  flags and portfolio fit, with chart data. A new `stock-ideas` skill has Claude
+  follow every step.
+- **Leave out holdings** that aren't yours ("leave out the gilt
+  funds"). Remembered between chats and easy to undo.
+- **Holdings review**: every share you own goes through the same health checks as a new
+  idea, and says when there isn't enough data to judge.
+- **Tax check**: short-term and long-term gains per holding, estimated tax on a sale
+  and when waiting would cut it, from an order history report you share.
+- **Summary tables** with the key numbers, which a Project's main chat can show and
+  draw charts from.
+- `portfolio_charts` adds biggest gains and losses, and concentration.
+- **Project instructions** and ready-made prompts, so Claude reaches for PennyWise
+  instead of suggesting a broker's own connector.
+- **Desktop extension** (`connector/build.py`): PennyWise's tools in Claude
+  Desktop, including chart-ready data and Groww holdings import.
+- **Groww sign-in in the browser**, on a computer, from Claude Desktop or
+  `pennywise login groww`. No API key; holdings and live prices are read-only.
+- **Hands-free sign-in**: the broker's page opens by itself, and Claude notices when
+  you've finished.
+- **Kotak Neo** sign-in by QR code (`pennywise login kotak` or in chat).
+
 ### Changed
-- CLI no longer requires Google login — `pennywise login groww` is the only
-  prerequisite for all CLI commands. Google OAuth is used only by the API/web
-  backend.
+- Snapshot, risk, recommend and chat cover every linked broker, merged per
+  symbol. Missing broker prices use the latest yfinance price.
+- Holdings without a price or cost are reported instead of crashing the risk
+  engine or skewing P&L.
+- Some Consumer Goods holdings no longer show as sector "unknown".
+- Loading a portfolio is several times faster: Screener is only asked about companies
+  outside NSE's list. Stock research still uses it in full.
+- Company size and sector now come from NSE's own list everywhere. Outdated rupee
+  cut-offs had counted some mid-size companies as large.
+- Index funds are recognised by ISIN, so they no longer count as small companies.
+- Screener ratios now use whole-group accounts instead of the parent company alone,
+  and debt and price-to-book are no longer missing.
+- MCP: `portfolio_risk` leaves commentary to the assistant, and `recommend` is
+  replaced by `find_stocks` and `research_stocks`. The command line keeps it.
+
+### Removed
+- **Breaking:** Groww API-key and TOTP login (`GROWW_API_*`). Sign in again with
+  `pennywise login groww`.
+- **Breaking:** the FastAPI web backend with its Google OAuth, JWT and DynamoDB code, and the
+  Docker files.
 
 ---
 

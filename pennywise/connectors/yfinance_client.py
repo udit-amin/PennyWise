@@ -73,6 +73,28 @@ def _compute_technicals(ticker: str, close: pd.Series) -> Technicals:
 class YFinanceClient:
     """Thin wrapper around yfinance for the technicals we need."""
 
+    def last_prices(self, tickers: list[str]) -> dict[str, float]:
+        """Most recent close per ticker (may be delayed). Unknown ones are omitted."""
+        if not tickers:
+            return {}
+        df = yf.download(
+            [_yf_symbol(t) for t in tickers],
+            period="5d",
+            progress=False,
+            auto_adjust=False,
+            group_by="ticker",
+            threads=True,
+        )
+        out: dict[str, float] = {}
+        for t in tickers:
+            try:
+                close = df[_yf_symbol(t)]["Close"].dropna()
+            except KeyError:
+                continue
+            if not close.empty:
+                out[t] = float(close.iloc[-1])
+        return out
+
     def fetch(self, ticker: str, period: str = "1y") -> Technicals:
         """Fetch technicals for a single ticker (one HTTP round-trip)."""
         sym = _yf_symbol(ticker)

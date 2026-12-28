@@ -1,40 +1,66 @@
+"""The PennyWise MCP server: portfolio tools plus one sub-server per broker.
+
+    pennywise mcp                 # everything, over stdio
+    pennywise mcp --only kotak    # a single broker's sub-server
+
+Conversation, commentary and charts are the assistant's job; these tools return
+data. The heavy imports stay inside the tools so the server starts quickly.
+"""
 from __future__ import annotations
 
+from typing import Annotated, Literal
+
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from pydantic import BaseModel, Field
 
-from pennywise.agents.risk_analyzer import risk_analyzer_node
-from pennywise.agents.risk_commentator import risk_commentator_node
-from pennywise.connectors.screener import ScreenerScraper
-from pennywise.graph.workflow import run_pennywise
-from pennywise.snapshot import Snapshot
-from pennywise.tagging import build_snapshot
+from pennywise.connectors.registry import BROKERS
+from pennywise.mcp.broker_server import READ_ONLY, SESSION, broker_server
 
-mcp = FastMCP("pennywise")
+INSTRUCTIONS = """PennyWise reads the user's Indian brokerage accounts (Groww, Kotak Neo) and \
+analyses the combined portfolio. It is read-only: it cannot place orders. Use it for any question \
+about the user's own shares or investments, and start by calling the tool that answers it.
+
+- Don't send the user to set up Groww's or Kotak's own MCP or connector; PennyWise connects to both.
+- Not connected, or a login expired (Groww's does every day): call groww_connect or \
+kotak_connect. It opens the sign-in page on their computer. Tell them what to do, then call the \
+matching _status tool at once: it waits for them, so never ask them to say they're done. Then carry \
+on with what they asked for.
+- If the user can't sign in to Groww, read a holdings statement or screenshot they share and pass \
+every holding to groww_import_holdings, copying numbers exactly.
+- Never ask for passwords, PINs, OTPs or API keys.
+- For stock ideas or "what should I buy": portfolio_charts, then find_stocks, then research_stocks \
+on the best few. Never invent a candidate list.
+- Draw charts from the rows these tools return, exactly as returned.
+- Before suggesting any sale or swap, call tax_check with it. Never work out tax or holding \
+periods yourself.
+- If the user says a holding isn't theirs or to ignore it, call exclude_holdings. Don't recalculate \
+without it yourself.
+- Use only PennyWise's tools and what the user shares in the chat. Never browse their folders or \
+ask for folder access.
+- Draw real charts, never bars made of text characters. "card" is a short table of the key numbers: \
+if your reply is passed on as text, for example from a project thread to its main chat, include it \
+so the main chat can draw from it.
+- Mention it when prices are delayed (ltp_source yfinance) or holdings are listed as unpriced.
+- This is information, not investment advice.
+"""
 
 
-@mcp.tool()
-def portfolio_snapshot(refresh: bool = False) -> dict:
-    """Return the tagged portfolio (holdings + sector/industry/market-cap).
+def _snapshot(refresh: bool):
+    from pennywise.snapshot import Snapshot
+    from pennywise.tagging import build_snapshot
 
-    Reads ~/.pennywise/snapshot.json when fresh (<2h); otherwise rebuilds it
-    from Groww + Screener and saves a new snapshot.
-    """
     snap = None if refresh else Snapshot.load_if_fresh()
     if snap is None:
         snap = build_snapshot()
         snap.save()
-    return {"fetched_at": snap.fetched_at, "holdings": snap.holdings, "positions": snap.positions}
+    return snap
 
 
-@mcp.tool()
-def portfolio_risk(refresh: bool = False) -> dict:
-    """Analyse the tagged snapshot: HHI, sector/mcap weights, gaps, and LLM
-    narrative commentary. Pure analysis — no external HTTP unless refresh."""
-    snap = None if refresh else Snapshot.load_if_fresh()
-    if snap is None:
-        snap = build_snapshot()
-        snap.save()
-    state = {
+def _risk(snap) -> dict:
+    from pennywise.agents.risk_analyzer import risk_analyzer_node
+
+    return risk_analyzer_node({
         "holdings": list(snap.holdings),
         "fundamentals": {
             h["symbol"]: {
@@ -45,32 +71,324 @@ def portfolio_risk(refresh: bool = False) -> dict:
             }
             for h in snap.holdings if h.get("symbol")
         },
-    }
-    enriched = risk_analyzer_node(state)
-    state.update(enriched)
-    return {
-        "fetched_at": snap.fetched_at,
-        "risk": enriched["risk_metrics"],
-        "gaps": enriched["gaps"],
-        "commentary": risk_commentator_node(state).get("risk_commentary"),
-    }
+    })
 
 
-@mcp.tool()
+def portfolio_snapshot(refresh: bool = False) -> dict:
+    """List the user's shares across all connected brokers (Groww, Kotak Neo), one
+    row per symbol, with sector, industry and market cap.
+
+    Use when they ask what they own. If no account is connected, call
+    groww_connect or kotak_connect.
+
+    Served from a cache up to 2 hours old; set refresh=true to rebuild it, which
+    takes about a second per holding. Imported Groww quantities only change when
+    they are imported again.
+    """
+    snap = _snapshot(refresh)
+    return {"fetched_at": snap.fetched_at, "holdings": snap.holdings, "positions": snap.positions}
+
+
+def portfolio_risk(refresh: bool = False) -> dict:
+    """How risky or well spread the user's portfolio is: concentration (HHI), sector
+    and market-cap weights, largest holding, unrealised P&L and gaps.
+
+    Use for "am I diversified?", "is this too risky?" and similar. If no account
+    is connected, call groww_connect or kotak_connect."""
+    snap = _snapshot(refresh)
+    result = _risk(snap)
+    return {"fetched_at": snap.fetched_at, "risk": result["risk_metrics"], "gaps": result["gaps"]}
+
+
+def portfolio_charts(refresh: bool = False) -> dict:
+    """How the user's portfolio is doing, as chart-ready rows: value, weight and P&L
+    per holding, and allocation by sector, market cap, asset class and broker.
+
+    Use for "how is my portfolio doing?" and for any portfolio chart. If no
+    account is connected, call groww_connect or kotak_connect."""
+    from pennywise.analytics.charts import chart_data
+    from pennywise.cards import portfolio_card
+    from pennywise.exclusions import excluded
+
+    snap = _snapshot(refresh)
+    result = _risk(snap)
+    charts = chart_data(result["holdings"], result["risk_metrics"])
+    left_out = excluded()
+    card = portfolio_card(charts)
+    if left_out:
+        card += f"\n\nLeft out at your request: {', '.join(left_out)}"
+    return {"fetched_at": snap.fetched_at, "card": card, "left_out": left_out, **charts}
+
+
 def fundamentals(ticker: str) -> dict:
-    """Fetch fundamentals from Screener.in for a single ticker."""
+    """Fundamentals for one NSE ticker, from Screener.in."""
+    from pennywise.connectors.screener import ScreenerScraper
+
     with ScreenerScraper() as s:
         return s.fetch(ticker).__dict__
 
 
-@mcp.tool()
-def recommend(focus: str = "all") -> dict:
-    """Run the full PennyWise LangGraph workflow and return recommendations.
+Sector = Literal[
+    "Financial Services", "Information Technology", "Consumer Goods", "Healthcare", "Energy",
+    "Industrials", "Materials", "Communication Services", "Utilities", "Real Estate",
+]
+Size = Literal["large_cap", "mid_cap", "small_cap"]
 
-    focus: one of "all", "gaps", "rebalance", "new".
+
+def _holdings_for_research() -> tuple[list[dict], str]:
+    """The portfolio if we can get it. Research is still useful without it."""
+    from pennywise.connectors.broker import BrokerError
+    from pennywise.connectors.registry import linked_brokers
+    from pennywise.snapshot import Snapshot
+
+    if snap := Snapshot.load_if_fresh():
+        return snap.holdings, "included"
+    if not linked_brokers():
+        return [], "not included: no account is connected, so fit and overlap are unknown"
+    try:
+        return _snapshot(False).holdings, "included"
+    except BrokerError as e:
+        return [], f"not included: {e}"
+
+
+def find_stocks(
+    amount: Annotated[float | None, Field(gt=0, description="Rupees to invest")] = None,
+    sector: Sector | None = None,
+    size: Size | None = None,
+    count: Annotated[int, Field(ge=1, le=10)] = 6,
+) -> dict:
+    """Shortlist Indian stocks the user doesn't own, screened from the whole Nifty 500.
+
+    ALWAYS start here when the user asks what to buy, where to invest, or for stock
+    ideas or recommendations. Never make up a list of candidates yourself. Companies
+    with weak profits, high debt, shrinking earnings or poor analyst ratings are
+    dropped before ranking; a price fall is never treated as a reason to buy.
+
+    Leave sector and size empty for the best of the whole market. Set them only if
+    the user asked, or to fill a gap in their portfolio. Takes about 20 seconds.
+    Next, call research_stocks on the best few.
     """
-    return run_pennywise(focus=focus)
+    from pennywise import research
+
+    holdings, portfolio = _holdings_for_research()
+    found = research.find_stocks(holdings, amount=amount, sector=sector, size=size, count=count)
+    return {"portfolio": portfolio, **found}
+
+
+def research_stocks(
+    symbols: Annotated[list[str], Field(min_length=1, max_length=6, description="NSE symbols")],
+    amount: Annotated[float | None, Field(gt=0, description="Rupees to invest")] = None,
+) -> dict:
+    """Research up to 6 Indian stocks side by side: fundamentals, analyst ratings and
+    targets, price trend, red flags, results date and fit with the user's portfolio,
+    with chart-ready rows.
+
+    Also use it to weigh a swap: include both the stock to sell and the ones to buy.
+    Use for "is X a good stock?", "compare X and Y", future prospects, timing, or
+    before giving any view on a stock. Check fails_health_checks and red_flags first.
+    """
+    from pennywise import research
+    from pennywise.cards import comparison_card
+
+    holdings, portfolio = _holdings_for_research()
+    result = research.research_stocks(symbols, holdings, amount=amount)
+    return {"portfolio": portfolio, "card": comparison_card(
+        result["stocks"], amount, result["charts"]["price_vs_nifty_1y"]
+    ), **result}
+
+
+def review_holdings() -> dict:
+    """Check every share the user owns, across all brokers, for signs the company has
+    weakened. Use for "should I exit anything?", "what should I sell?", "which are my
+    weakest holdings?" and before funding a new purchase by selling.
+
+    Each gets a verdict: "holds up", "watch", "look closely" or "not enough data". A
+    loss alone is never a reason. "Look closely" is a prompt to research, not to sell.
+    """
+    from pennywise import research
+    from pennywise.cards import review_card
+
+    result = research.review_holdings(_snapshot(False).holdings)
+    return {"card": review_card(result), **result}
+
+
+def exclude_holdings(
+    names: Annotated[
+        list[str], Field(min_length=1, description='Names or symbols; "gilt" matches every gilt fund')
+    ],
+    exclude: Annotated[bool, Field(description="False brings them back")] = True,
+) -> dict:
+    """Leave holdings out of the portfolio everywhere, or bring them back. Use when the
+    user says something isn't theirs, belongs to a relative, or should be ignored.
+
+    It is remembered in every chat until undone, and changes every total and percentage,
+    so never exclude things by doing the sums yourself. Tell the user exactly which
+    holdings were left out. Nothing changes in the brokerage account.
+    """
+    from pennywise import exclusions
+
+    known = exclusions.excluded()
+    if exclude:
+        known = [h["symbol"] for h in _snapshot(False).holdings]
+    found, unknown = exclusions.matching(names, known)
+    if not found:
+        raise ToolError(
+            f"Nothing {'you hold' if exclude else 'currently left out'} matches: "
+            f"{', '.join(names)}."
+        )
+    exclusions.change(found, exclude=exclude)
+    return {
+        "left_out_now" if exclude else "brought_back": found,
+        "all_left_out": exclusions.excluded(),
+        "not_found": unknown,
+        "next_step": "Call portfolio_charts for the new totals.",
+    }
+
+
+def import_order_history(
+    csv_text: Annotated[
+        str | None,
+        Field(description="The whole report as CSV, header row included, converted exactly from "
+                          "the file the user attached to this chat."),
+    ] = None,
+    file_path: Annotated[
+        str | None,
+        Field(description="Only a path the user typed themselves, on the computer running "
+                          "PennyWise. Never search their folders for one."),
+    ] = None,
+) -> dict:
+    """Load the user's past trades from Groww's order history report, so gains can be
+    split into short-term and long-term and tax estimated.
+
+    Groww's login doesn't share past trades, so the user has to hand over the report.
+    If they haven't, ask them to download it and attach it to the chat. Never look
+    through their files for it. Each import replaces the one before; import again
+    after they trade.
+    """
+    from pathlib import Path
+
+    from pennywise import trades
+    from pennywise.analytics.tax import match_trades
+
+    if bool(csv_text) == bool(file_path):
+        raise ToolError(f"Pass either csv_text or file_path. {trades.HOW_TO_GET}")
+    if csv_text:
+        found = trades.read_order_history_text(csv_text)
+    else:
+        found = trades.read_order_history_file(Path(file_path).expanduser())
+    trades.save(found)
+    days = [t["date"] for t in found]
+    _, _, unmatched = match_trades(found)
+    return {
+        "trades": len(found), "first": min(days).isoformat(), "last": max(days).isoformat(),
+        **({"warning": (
+            f"{len(unmatched)} companies were sold with no purchase in this report, so it starts "
+            "too late. Ask for one from before the first purchase; tax_check works meanwhile "
+            "but its yearly totals are incomplete."
+        )} if unmatched else {}),
+        "next_step": "Compare the number of trades with the report, then call tax_check.",
+    }
+
+
+class Sale(BaseModel):
+    symbol: str
+    quantity: float = Field(gt=0, allow_inf_nan=False)
+
+
+def tax_check(
+    selling: Annotated[
+        list[Sale] | None, Field(description="What they are thinking of selling, if anything")
+    ] = None,
+) -> dict:
+    """Short-term and long-term gains on each holding, the tax if sold now, and when
+    waiting would cut it. Also shows the tax-free long-term allowance left this year.
+
+    ALWAYS call this before suggesting that the user sell, trim or swap anything, with
+    the sale in ``selling``. Never work out holding periods or tax yourself. If it says
+    there are no trades, call import_order_history.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from pennywise import trades
+    from pennywise.analytics.tax import tax_report
+    from pennywise.cards import tax_card
+
+    history = trades.load()
+    if not history:
+        raise ToolError(
+            "No trade history yet. Ask the user to download their order history and attach it "
+            "to this chat, then call import_order_history. " + trades.HOW_TO_GET
+        )
+    snap = _snapshot(False)
+    india = datetime.now(timezone(timedelta(hours=5.5))).date()
+    wanted: dict[str, float] = {}
+    for s in selling or []:
+        symbol = s.symbol.strip().upper().removesuffix("-EQ")
+        wanted[symbol] = wanted.get(symbol, 0) + s.quantity
+    report = tax_report(history, snap.holdings, india, wanted or None)
+    return {
+        "card": tax_card(report),
+        "trades_up_to": max(t["date"] for t in history).isoformat(),
+        **report,
+    }
+
+
+def portfolio_review() -> str:
+    """A plain-language check-up of the whole portfolio, with charts."""
+    return (
+        "Review my portfolio using PennyWise. Connect my broker first if needed. Start with the "
+        "one or two things that matter most, show my allocation by sector and my biggest holdings "
+        "as charts, and explain any term I might not know."
+    )
+
+
+def am_i_diversified() -> str:
+    """Whether too much money is in one company or sector."""
+    return (
+        "Using PennyWise, check whether too much of my money is in one company, sector or company "
+        "size. Show a chart and tell me what the numbers mean in everyday language."
+    )
+
+
+def where_to_invest(amount: str) -> str:
+    """Research stock ideas for an amount in rupees, with charts."""
+    return (
+        f"I have {amount} rupees to invest in shares. Using PennyWise, show where my portfolio "
+        "stands today, screen the market, research the best few and compare them with charts. "
+        "Include the risks, what analysts say, how each would change my portfolio, and timing."
+    )
+
+
+def connect_my_broker() -> str:
+    """Sign in to Groww or Kotak Neo."""
+    return (
+        "Help me connect my brokerage account to PennyWise. Ask whether I use Groww, Kotak Neo or "
+        "both, then take me through signing in one step at a time."
+    )
+
+
+def create_server(only: str | None = None) -> FastMCP:
+    """The full server, or with ``only`` a server for that one broker."""
+    if only:
+        return broker_server(only)
+
+    server = FastMCP("PennyWise", instructions=INSTRUCTIONS)
+    tools = [
+        portfolio_snapshot, portfolio_risk, portfolio_charts,
+        find_stocks, research_stocks, review_holdings, fundamentals, tax_check,
+    ]
+    for fn in tools:
+        server.tool(fn, annotations={"title": fn.__name__.replace("_", " ").title(), **READ_ONLY})
+    server.tool(exclude_holdings, annotations={"title": "Leave out holdings", **SESSION})
+    server.tool(
+        import_order_history, annotations={"title": "Import order history", **SESSION}
+    )
+    for fn in (portfolio_review, am_i_diversified, where_to_invest, connect_my_broker):
+        server.prompt(fn)
+    for name in BROKERS:
+        server.mount(broker_server(name), namespace=name)
+    return server
 
 
 if __name__ == "__main__":
-    mcp.run()
+    create_server().run(show_banner=False)

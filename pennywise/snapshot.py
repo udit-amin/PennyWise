@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -68,7 +69,13 @@ class Snapshot:
             snap = cls.load(target)
         except (OSError, json.JSONDecodeError, KeyError):
             return None
-        return snap if snap.age_seconds() <= max_age_s else None
+        # A snapshot from before an account was linked or unlinked is wrong,
+        # however recent it is.
+        from pennywise.credentials import load as load_credentials
+
+        changed_ago = time.time() - (load_credentials().get("sources_changed_at") or 0)
+        age = snap.age_seconds()
+        return snap if age <= max_age_s and age <= changed_ago else None
 
 
 def stamp_now() -> str:

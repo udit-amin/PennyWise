@@ -1,0 +1,12 @@
+{
+  "name": "pennywise",
+  "description": "PennyWise portfolio tools",
+  "owner": { "name": "Udit Amin" },
+  "plugins": [
+    {
+      "name": "pennywise",
+      "source": "./plugin",
+      "description": "Understand your Indian stock portfolio: allocation, risk and charts. No broker login or API key needed."
+    }
+  ]
+}

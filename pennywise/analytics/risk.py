@@ -13,6 +13,7 @@ class Holding(TypedDict, total=False):
     ltp: float
     sector: str
     market_cap_cr: float | None
+    market_cap_bucket: str  # when known directly; wins over market_cap_cr
     asset_class: str  # "stock" | "gold_silver" | "etf" | "unknown"
 
 
@@ -35,7 +36,7 @@ def _bucket_mcap(cr: float | None, *, large_floor: float, mid_floor: float) -> s
 def _ensure_asset_class(h: Holding) -> str:
     cls = h.get("asset_class")
     if not cls:
-        cls = asset_class(h.get("symbol"), h.get("sector"))
+        cls = asset_class(h.get("symbol"), h.get("sector"), h.get("isin"))
         h["asset_class"] = cls
     return cls
 
@@ -57,6 +58,10 @@ def analyze_portfolio(
         computed over STOCKS ONLY — matching Groww's portfolio page and the
         way SEBI's mcap categories are defined.
     """
+    # A holding with no price can't be valued, so weights exclude it; naming it
+    # lets callers say so instead of presenting partial numbers as complete.
+    unpriced = [h.get("symbol") for h in holdings if h.get("ltp") is None]
+    holdings = [h for h in holdings if h.get("ltp") is not None]
     if not holdings:
         return {
             "total_value": 0.0,
@@ -68,6 +73,7 @@ def analyze_portfolio(
             "concentration_flag": False,
             "top_holding": None,
             "unrealised_pnl_pct": 0.0,
+            "unpriced": unpriced,
         }
 
     total = sum(_value(h) for h in holdings) or 1.0
@@ -76,13 +82,16 @@ def analyze_portfolio(
     mcap_w: dict[str, float] = defaultdict(float)
     name_w: dict[str, float] = {}
     cost = 0.0
+    costed_value = 0.0  # value of holdings whose cost is known; P&L compares like with like
     stock_value = 0.0
 
     for h in holdings:
         v = _value(h)
         cls = _ensure_asset_class(h)
         asset_w[cls] += v / total
-        cost += float(h.get("quantity", 0)) * float(h.get("avg_price", 0))
+        if h.get("avg_price") is not None:
+            cost += float(h.get("quantity", 0)) * float(h["avg_price"])
+            costed_value += v
         if cls == "stock":
             stock_value += v
 
@@ -93,9 +102,10 @@ def analyze_portfolio(
             v = _value(h)
             w = v / stock_value
             sector_w[h.get("sector") or "unknown"] += w
-            mcap_w[_bucket_mcap(h.get("market_cap_cr"),
-                                large_floor=large_cap_floor_cr,
-                                mid_floor=mid_cap_floor_cr)] += w
+            bucket = h.get("market_cap_bucket") or _bucket_mcap(
+                h.get("market_cap_cr"), large_floor=large_cap_floor_cr, mid_floor=mid_cap_floor_cr
+            )
+            mcap_w[bucket] += w
             name_w[h["symbol"]] = name_w.get(h["symbol"], 0.0) + w
 
     hhi = sum(w * w for w in sector_w.values())
@@ -103,7 +113,7 @@ def analyze_portfolio(
     if name_w:
         top_symbol, top_weight = max(name_w.items(), key=lambda kv: kv[1])
         top = {"symbol": top_symbol, "weight": top_weight}
-    unrealised = (total - cost) / cost if cost > 0 else 0.0
+    unrealised = (costed_value - cost) / cost if cost > 0 else 0.0
     concentrated = hhi > hhi_flag or (top is not None and top["weight"] > top_name_flag)
 
     return {
@@ -116,6 +126,7 @@ def analyze_portfolio(
         "concentration_flag": concentrated,
         "top_holding": top,
         "unrealised_pnl_pct": unrealised,
+        "unpriced": unpriced,
     }
 
 

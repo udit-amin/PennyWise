@@ -68,7 +68,9 @@ _RULES: list[tuple[str, str]] = [
     ("textile", "Consumer Goods"),
     ("apparel", "Consumer Goods"),
     ("auto", "Consumer Goods"),
-    ("two wheeler", "Consumer Goods"),
+    ("commercial vehicle", "Industrials"),
+    ("vehicle", "Consumer Goods"),
+    ("wheeler", "Consumer Goods"),
     ("consumer dur", "Consumer Goods"),
     ("hotel", "Consumer Goods"),
     ("leisure", "Consumer Goods"),
@@ -84,6 +86,7 @@ _RULES: list[tuple[str, str]] = [
     ("gas", "Energy"),
     ("petroleum", "Energy"),
     ("coal", "Energy"),
+    ("lubricant", "Energy"),
     ("power", "Energy"),
     ("renewable", "Energy"),
     ("cement", "Materials"),
@@ -100,6 +103,7 @@ _RULES: list[tuple[str, str]] = [
     ("construction", "Industrials"),
     ("infrastructure", "Industrials"),
     ("defence", "Industrials"),
+    ("defense", "Industrials"),
     ("aviation", "Industrials"),
     ("logistic", "Industrials"),
     ("shipping", "Industrials"),
@@ -121,6 +125,8 @@ _RULES: list[tuple[str, str]] = [
 def canonicalize_sector(industry: str | None) -> str:
     if not industry:
         return "unknown"
+    if industry in CANONICAL:  # already a bucket name, e.g. from a snapshot
+        return industry
     needle = industry.lower()
     for token, bucket in _RULES:
         if token in needle:
