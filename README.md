@@ -8,7 +8,7 @@
 
 | | For | Needs |
 |---|---|---|
-| **[Claude plugin](FAMILY.md)** | Family and friends, phones included | A Claude account |
+| **[Claude plugin](#claude-plugin)** | Any device, phones included | A Claude account |
 | **Desktop extension** | Signing in to Groww or Kotak Neo, and live fundamentals, in Claude Desktop | A computer |
 | **Command line** | Recommendations and a terminal chat | Python and an Anthropic API key |
 
@@ -21,10 +21,16 @@ the charts. There is no PennyWise server, and the plugin contains no order tools
 It holds two skills: `portfolio` reviews what you own, and `stock-ideas` researches
 what to buy, sell or swap.
 
-Setup steps to send to family: **[FAMILY.md](FAMILY.md)**. The plugin's skill tells
-Claude how to use PennyWise; for a Claude Project, also paste in
-**[PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md)**. With the desktop extension
-installed too, the skill uses its live broker data instead of a statement.
+To set it up:
+
+1. On Claude's [plugins page](https://claude.ai/customize/plugins), choose
+   **Add > Add marketplace**, enter `udit-amin/PennyWise` and add **PennyWise**. Or choose
+   **Add > Upload plugin** and pick `pennywise-plugin.zip`.
+2. For a Claude Project, paste in **[PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md)**.
+3. Attach a holdings statement (in Groww: **Profile > Reports > Holdings > Stocks -
+   Holdings statement**) or screenshots, and ask away.
+
+With the desktop extension installed too, it uses your live broker data instead.
 
 Stocks outside NSE's 500 largest have no bundled sector, so Claude assigns one
 and says so. Refresh the list after NSE rebalances in March and September:
