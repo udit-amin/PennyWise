@@ -23,12 +23,8 @@ name (both currently <3%) would bring HHI under 0.15.
 
 **API / web (multi-user):** uses **Google OAuth** as the identity layer.
 Sign in with Google → receive a PennyWise JWT → use it for all API
-calls. Each user then connects a portfolio one of two ways: link Groww
-API credentials (verified against Groww, encrypted at rest in DynamoDB —
-never a shared/default portfolio), or upload a holdings statement
-(CSV/XLSX) with no API subscription needed. Without either, chat still
-works for general market questions; portfolio-specific tools explain
-what's missing instead of erroring.
+calls. Groww credentials are linked to your Google identity and stored
+in DynamoDB.
 
 ## Why this exists
 
@@ -120,11 +116,8 @@ docker-compose up          # API on :8000, DynamoDB-local on :8042
 # → http://localhost:8000/login
 # → Sign in with Google → PennyWise JWT shown on screen
 
-# Connect a portfolio, either:
-# (a) link Groww API credentials (Authorization: Bearer <jwt>):
-#     POST /api/auth/groww-credentials  {"api_key": "…", "api_secret": "…"}
-# (b) upload a holdings statement — no Groww API subscription needed:
-#     POST /api/portfolio/upload  (multipart CSV/XLSX)
+# Link your Groww account (Authorization: Bearer <jwt>):
+# POST /api/auth/groww-credentials  {"api_key": "…", "api_secret": "…"}
 ```
 
 API docs auto-generate at `http://localhost:8000/docs`.
@@ -201,60 +194,25 @@ pennywise chat --no-reasoning  # skip extended thinking
 
 ## API endpoints
 
-All endpoints require `Authorization: Bearer <pennywise-jwt>` (except `/health`, `/health/ready`, and `/login`).
-Portfolio-dependent endpoints return `409` until the user links Groww or uploads a statement.
+All endpoints require `Authorization: Bearer <pennywise-jwt>` (except `/health` and `/login`).
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/login` | Sign-in page with Google button |
-| GET | `/health` | Liveness check |
-| GET | `/health/ready` | Readiness check (DynamoDB reachable) |
-| GET | `/api/auth/google/start` | Redirect to Google OAuth (sets CSRF state cookie) |
+| GET | `/health` | Health check |
+| GET | `/api/auth/google/start` | Redirect to Google OAuth |
 | GET | `/api/auth/google/callback` | Browser OAuth callback → HTML page with JWT |
-| POST | `/api/auth/google/callback` | JSON OAuth callback (for JS frontends; requires `state`) |
-| GET | `/api/auth/google/url` | Get the OAuth URL + CSRF state (for JS-driven flows) |
+| POST | `/api/auth/google/callback` | JSON OAuth callback (for JS frontends) |
 | GET | `/api/auth/me` | Current user info |
-| POST | `/api/auth/groww-credentials` | Link + verify Groww API credentials (encrypted at rest) |
-| GET | `/api/auth/groww-credentials/status` | Whether a portfolio source is linked, and which kind |
+| POST | `/api/auth/groww-credentials` | Link Groww API credentials to account |
 | GET | `/api/portfolio/holdings` | Holdings with sector + P&L |
 | GET | `/api/portfolio/risk` | Concentration / risk metrics |
-| POST | `/api/portfolio/upload` | Import a holdings statement (CSV/XLSX) — no Groww API needed |
 | GET | `/api/tools/technicals/{symbol}` | Live technical indicators |
 | GET | `/api/tools/fundamentals/{symbol}` | Live fundamentals from Screener |
 | GET | `/api/tools/news/{symbol}` | Recent Moneycontrol headlines |
 | POST | `/api/recommendations` | Start recommendation workflow (async job) |
 | GET | `/api/recommendations/{job_id}` | Poll job status |
-| WebSocket | `/api/chat/ws` | Streaming chat; first frame must be `{"type":"auth","token":"<jwt>"}` |
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the system design,
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md) for the deploy/rollback runbook,
-and [`docs/AWS_SETUP.md`](docs/AWS_SETUP.md) for provisioning a fresh AWS
-account.
-
-### How to test it yourself against a deployed environment
-
-There's no separate frontend yet, so the fastest way to exercise a live
-deployment as a real user:
-
-1. **Sign in.** Open `<API_URL>/login` in a browser, click "Sign in with
-   Google." You'll land on a page showing a PennyWise JWT — copy it.
-2. **Try REST endpoints interactively.** Go to `<API_URL>/docs`, click
-   **Authorize**, paste the JWT. Every endpoint now has a **Try it out**
-   button — link Groww or upload a statement, then check holdings/risk,
-   then kick off a recommendation job and poll it.
-3. **Chat is a WebSocket**, which the docs UI can't drive. Quickest
-   zero-install way — open your browser's dev console (F12) on any tab:
-   ```js
-   const ws = new WebSocket("<API_URL with ws:// or wss://>/api/chat/ws");
-   ws.onmessage = (e) => console.log(JSON.parse(e.data));
-   ws.onopen = () => ws.send(JSON.stringify({type: "auth", token: "PASTE_JWT_HERE"}));
-   // once {"type":"auth_ok"} logs, send a turn:
-   ws.send(JSON.stringify({type: "message", text: "am I over-concentrated?"}));
-   ```
-
-This is the manual check that fills the gap the automated smoke test
-deliberately leaves — see `docs/OPERATIONS.md`'s Deploy section for exactly
-what's automated vs. what needs a human here and why.
+| WebSocket | `/api/chat/ws?token=<jwt>` | Streaming chat with tool calls |
 
 ## MCP integration (optional)
 
@@ -287,7 +245,7 @@ All knobs live in `.env` (copy from `.env.example`):
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Required for `risk`, `recommend`, `chat`. |
 | `GROWW_API_TOKEN` | — | Pre-minted daily Groww token (alternative to running `pennywise login groww`). |
-| `PENNYWISE_LLM_MODEL` | `claude-opus-4-8` | Claude model id. Sonnet-class models also work and cost ~3× less. |
+| `PENNYWISE_LLM_MODEL` | `claude-opus-4-7` | Claude model id. Sonnet-class models also work and cost ~3× less. |
 | `PENNYWISE_REASONING_EFFORT` | `medium` | Adaptive-thinking effort for Synthesizer / Critic (`low` / `medium` / `high`). |
 | `PENNYWISE_HHI_FLAG` | `0.25` | HHI threshold for the "concentrated" flag. |
 | `PENNYWISE_TOP_NAME_FLAG` | `0.20` | Single-name weight that triggers a TRIM suggestion. |
@@ -296,14 +254,9 @@ All knobs live in `.env` (copy from `.env.example`):
 | `GOOGLE_CLIENT_ID` | — | Google OAuth client ID. |
 | `GOOGLE_CLIENT_SECRET` | — | Google OAuth client secret. |
 | `GOOGLE_REDIRECT_URI` | `http://localhost:8000/api/auth/google/callback` | Redirect URI registered in Google Cloud Console (API backend). For CLI, register `http://localhost:18765/callback` separately. |
-| `JWT_SECRET` | `pennywise-dev-secret-change-me` | JWT signing secret for the API backend. The dev default is fine locally; the API **refuses to start** in staging/prod with it unchanged. |
+| `JWT_SECRET` | `pennywise-dev-secret-change-me` | JWT signing secret for the API backend. Change this in production. |
 | `DYNAMODB_ENDPOINT` | — | DynamoDB-local URL (`http://localhost:8042`); leave unset for real AWS. |
 | `CORS_ORIGINS` | `localhost:3000,5173` | Comma-separated allowed origins for the API. |
-
-That covers local dev. Deploying to staging/prod introduces more knobs
-(rate limits, job timeouts, LLM retry/timeout tuning, structured logging) —
-see [`.env.production.example`](.env.production.example) for the full list
-and [`docs/OPERATIONS.md`](docs/OPERATIONS.md) for how they're populated.
 
 Refresh the market-cap floors biannually from
 [amfiindia.com → Categorization of Stocks][amfi].
@@ -316,9 +269,8 @@ Refresh the market-cap floors biannually from
 uv run pytest -q
 ```
 
-167 tests, all offline and credential-free — connectors are tested against
-mocked HTTP transports, the API layer against an in-memory DynamoDB stand-in
-(`tests/conftest.py`), no live calls or AWS access needed.
+73 tests, all offline — mocked HTTP responses and inline HTML fixtures,
+no live calls.
 
 ## Project layout
 
@@ -328,7 +280,7 @@ pennywise/
 ├── chat.py                # interactive REPL + tool definitions
 ├── config.py              # .env loading
 ├── credentials.py         # ~/.pennywise/credentials.json store + TOTP generation
-├── login.py               # pennywise login groww
+├── login.py               # pennywise login groww / google flows
 ├── snapshot.py            # on-disk portfolio cache
 ├── tagging.py             # build_snapshot() — holdings + LTP + Screener tags
 ├── connectors/            # groww / screener / yfinance / moneycontrol
@@ -339,20 +291,14 @@ pennywise/
 │   ├── strategy_critic.py
 │   └── …
 ├── graph/                 # LangGraph state + workflow wiring
-├── api/                   # FastAPI backend (multi-user)
+├── api/                   # FastAPI backend
 │   ├── app.py             # application factory + /login page
-│   ├── auth.py            # Google OAuth + JWT + CSRF state
+│   ├── auth.py            # Google OAuth + JWT
 │   ├── db.py              # DynamoDB persistence
-│   ├── groww_creds.py     # per-user Groww credential encryption + resolution
-│   ├── statement.py       # holdings statement (CSV/XLSX) parsing
 │   ├── streaming.py       # WebSocket chat adapter
-│   ├── background.py      # thread-pool job runner (heartbeats, timeouts)
-│   ├── ratelimit.py       # DynamoDB-backed cross-worker rate limits
-│   ├── logging_config.py  # JSON structured logging
+│   ├── background.py      # thread-pool job runner
 │   ├── models.py          # Pydantic request/response schemas
 │   └── routes/            # auth, portfolio, tools, chat, recommendations
-├── utils/
-│   └── ttl_cache.py       # bounded + expiring in-process cache
 ├── mcp/                   # FastMCP server exposing tools
 └── data/
     └── universe.csv       # static Nifty-universe candidate pool
@@ -363,8 +309,7 @@ pennywise/
 - [ ] Live AMFI category lookup instead of threshold-based mcap bucketing.
 - [ ] XIRR + dividend history (Groww publishes both via the portfolio API).
 - [ ] Optional Streamlit dashboard for the chat surface.
-- [ ] SQS-backed job runner so the API can scale past one ECS task
-      (background jobs currently live in an in-process thread pool).
+- [ ] Per-user snapshot persistence in the API (currently uses the shared CLI snapshot).
 
 ## License
 
