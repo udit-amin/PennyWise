@@ -23,6 +23,8 @@ def merge_holdings(by_broker: dict[str, list[dict]]) -> list[dict]:
             known = a is not None and b is not None and total
             seen["avg_price"] = (a * seen["quantity"] + b * qty) / total if known else None
             seen["quantity"] = total
+            if row.get("bought_today"):
+                seen["bought_today"] = seen.get("bought_today", 0) + row["bought_today"]
             seen["brokers"][broker] = seen["brokers"].get(broker, 0) + qty
             if seen.get("ltp") is None:
                 seen["ltp"], seen["ltp_source"] = row.get("ltp"), row.get("ltp_source")

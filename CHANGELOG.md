@@ -15,6 +15,10 @@ user-facing impact; see `git log` for the full commit history.
   `research_stocks` compares the best, covering fundamentals, analysts, trend, red
   flags and portfolio fit, with chart data. A new `stock-ideas` skill has Claude
   follow every step.
+- **Dashboard**: one designed page with your totals, plan, gains and losses, sectors,
+  holdings and price trends, opened on your computer.
+- **Plan tracker**: saves what you decide to buy and sell, and checks with your brokers
+  what really went through, at what price and what is left.
 - **Leave out holdings** that aren't yours ("leave out the gilt
   funds"). Remembered between chats and easy to undo.
 - **Holdings review**: every share you own goes through the same health checks as a new
@@ -40,6 +44,8 @@ user-facing impact; see `git log` for the full commit history.
 - Holdings without a price or cost are reported instead of crashing the risk
   engine or skewing P&L.
 - Some Consumer Goods holdings no longer show as sector "unknown".
+- Shares bought today are counted straight away instead of after settlement, and the
+  portfolio refreshes every 15 minutes while the market is open.
 - Loading a portfolio is several times faster: Screener is only asked about companies
   outside NSE's list. Stock research still uses it in full.
 - Company size and sector now come from NSE's own list everywhere. Outdated rupee

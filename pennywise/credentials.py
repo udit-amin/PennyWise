@@ -28,15 +28,18 @@ def load() -> dict:
 
 
 def save(data: dict) -> None:
-    p = credentials_path()
+    write_private(credentials_path(), json.dumps(data, indent=2, default=str))
+
+
+def write_private(p: Path, text: str) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     # Owner-only from the first byte: a chmod after the write would leave a
     # window in which other local users could read the file.
     tmp.unlink(missing_ok=True)
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, stat.S_IRUSR | stat.S_IWUSR)
-    with os.fdopen(fd, "w") as f:
-        f.write(json.dumps(data, indent=2, default=str))
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
     tmp.replace(p)
 
 

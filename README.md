@@ -52,6 +52,7 @@ data, and the plugin tells Claude how to use it. Then ask, for example:
 - *I have ₹30,000 to invest. Find me good prospects.*
 - *Should I exit anything?* · *What tax would I pay if I sold half my Infosys?*
 - *Leave out the gilt funds, they aren't mine.*
+- *Show my dashboard.* · *I bought the Infosys shares. What's next?*
 
 ```mermaid
 graph LR
@@ -67,6 +68,7 @@ PennyWise
 ├── portfolio_snapshot · portfolio_risk · portfolio_charts
 ├── find_stocks · research_stocks · review_holdings · fundamentals
 ├── import_order_history · tax_check · exclude_holdings
+├── show_dashboard · save_plan · check_plan · update_plan_step
 ├── groww_*   connect · import_holdings · status · disconnect · holdings · positions · prices
 └── kotak_*   connect · status · disconnect · holdings · positions · prices
 ```
@@ -101,6 +103,24 @@ consolidated accounts.
 counts against one, and companies with too little published data are marked "not enough
 data" instead of judged. Mutual funds and ETFs count towards your total, but PennyWise
 doesn't look inside them, so sector and size figures cover direct shares only.
+
+### Plans and trades
+
+`save_plan` remembers what you decided, with dates and conditions. `check_plan` then asks
+your brokers what really happened: how many shares, at what price, and what is left. A
+step is done only when the broker shows the trade. Shares bought today are counted straight
+away, though brokers list them as holdings only after settlement.
+
+The brokers' logins show only the current day's trades, so ask for a check on the day you
+trade. Each one is written down and also used for the tax check. Changes PennyWise can't
+explain are pointed out. Kotak Neo trades made today can't be read yet. PennyWise can't
+watch prices or send alerts.
+
+### The dashboard
+
+`show_dashboard` opens one page in your browser with your totals, plan, what you own, gains
+and losses, sectors, every holding, and price trends for the shares you're discussing. It
+is a file on your computer (`~/.pennywise/dashboard.html`), readable only by you.
 
 ### Tax on a sale
 
@@ -272,6 +292,8 @@ pennywise/
 ├── listings.py            # NSE's sector and size for each company
 ├── exclusions.py          # holdings you've asked to leave out
 ├── cards.py               # short summary tables
+├── dashboard.py           # the designed page, drawn as plain HTML and SVG
+├── tracker.py             # the plan, and trades confirmed by the brokers
 ├── signin.py              # opens the page, notices when you're done
 ├── credentials.py · snapshot.py   # what's kept in ~/.pennywise
 ├── analytics/             # pure-Python maths (risk, charts, tax); copied into the plugin

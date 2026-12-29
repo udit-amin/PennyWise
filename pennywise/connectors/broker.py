@@ -67,6 +67,14 @@ class Broker(ABC):
     def positions(self) -> list[dict]:
         """Open positions; each row has at least symbol, quantity."""
 
+    def todays_trades(self) -> list[dict]:
+        """Delivery trades made today: symbol, isin, side, quantity, price, ltp.
+
+        Bought shares only join ``holdings`` after settlement, usually the next
+        trading day. Until then this is the only place they show.
+        """
+        return []
+
     @abstractmethod
     def ltp(self, symbols: list[str]) -> dict[str, float]:
         """Last traded price per NSE symbol. Unknown symbols are omitted."""

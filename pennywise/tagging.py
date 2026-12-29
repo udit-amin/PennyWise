@@ -14,8 +14,10 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from pennywise import tracker
 from pennywise.analytics.merge import merge_holdings
 from pennywise.analytics.sectors import canonicalize_sector
+from pennywise.connectors.broker import BrokerError
 from pennywise.connectors.registry import open_broker, require_linked_brokers
 from pennywise.connectors.screener import ScreenerScraper
 from pennywise.exclusions import keep
@@ -46,6 +48,25 @@ def _tag_one(holding: dict, screener: ScreenerScraper) -> dict:
     return apply_listing(holding)
 
 
+def _bought_today(broker, name: str) -> list[dict]:
+    """Shares bought today, which the broker lists as holdings only after settlement.
+
+    Also writes today's trades down for the tracker. Sales aren't subtracted: brokers
+    differ on whether holdings already reflect them.
+    """
+    try:
+        trades = broker.todays_trades()
+    except BrokerError:
+        return []  # the plan check reports this; the portfolio is still useful
+    tracker.record(name, trades, tracker.india_now().date())
+    return [
+        {"symbol": t["symbol"], "isin": t.get("isin"), "quantity": t["quantity"],
+         "avg_price": t["price"], "ltp": t.get("ltp") or t["price"], "ltp_source": name,
+         "bought_today": t["quantity"]}
+        for t in trades if t["side"] == "BUY"
+    ]
+
+
 def build_snapshot(*, progress: callable | None = None) -> Snapshot:
     """Fetch live holdings, attach LTP, tag with sector / industry / mcap.
 
@@ -59,8 +80,13 @@ def build_snapshot(*, progress: callable | None = None) -> Snapshot:
     for name in require_linked_brokers():
         with open_broker(name) as b:
             by_broker[name] = b.holdings_with_ltp()
+            by_broker[name] += _bought_today(b, name)
             if b.has_positions:
-                positions += [{**p, "broker": name} for p in b.positions()]
+                # Delivery trades are counted above; only true positions stay here.
+                positions += [
+                    {**p, "broker": name} for p in b.positions()
+                    if p.get("product") not in ("CNC", "MTF")
+                ]
     holdings = keep(merge_holdings(by_broker))
     positions = keep(positions)
 

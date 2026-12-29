@@ -189,6 +189,13 @@ class KotakConnector(Broker):
         data = self._read("get_positions")
         return [] if _no_data(data) else normalise(data, label=self.label, what="positions")
 
+    def todays_trades(self) -> list[dict]:
+        data = self._read("get_trade_book")
+        if _no_data(data):
+            return []
+        # Not seen with real trades yet, so say so instead of guessing at fields.
+        raise BrokerError("Kotak Neo shows trades today, but PennyWise can't read them yet.")
+
     def ltp(self, symbols: list[str]) -> dict[str, float]:
         # Holdings come with prices. Anything else would need one call per share,
         # by a token we'd have to look up first, so ``prices`` uses yfinance.

@@ -231,6 +231,29 @@ class GrowwAccount(Broker):
         data = self._call("get_my_trading_positions_today", columns)
         return normalise(data, label=self.label, what="positions")
 
+    def todays_trades(self) -> list[dict]:
+        data = self._call("get_my_trading_positions_today", {"retrun_cols": []})
+        result = data.get("result") if isinstance(data, dict) else None
+        rows = result.get("positions") if isinstance(result, dict) else None
+        if not isinstance(rows, list):
+            raise BrokerError("Groww returned today's trades in a format PennyWise doesn't recognise.")
+        out = []
+        for r in rows:
+            # MIS and F&O never become holdings.
+            if r.get("segment") != "CASH" or r.get("product") not in ("CNC", "MTF"):
+                continue
+            for side, quantity, price in (
+                ("BUY", r.get("credit_quantity"), r.get("buying_price")),
+                ("SELL", r.get("debit_quantity"), r.get("selling_price")),
+            ):
+                if to_float(quantity) and to_float(price):
+                    out.append({
+                        "symbol": r["trading_symbol"], "isin": r.get("symbol_isin"), "side": side,
+                        "quantity": to_float(quantity), "price": to_float(price),
+                        "ltp": to_float(r.get("last_traded_price")),
+                    })
+        return out
+
     def ltp(self, symbols: list[str]) -> dict[str, float]:
         data = self._call("get_ltp", {"search_queries": symbols})
         result = data.get("result") if isinstance(data, dict) else None

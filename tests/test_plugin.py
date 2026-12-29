@@ -99,6 +99,6 @@ def test_guidance_names_only_tools_that_exist():
     ideas = ROOT / "plugin/skills/stock-ideas/SKILL.md"
     for path in (SKILL / "SKILL.md", ideas, ROOT / "PROJECT_INSTRUCTIONS.md"):
         named = set(re.findall(
-            r"\b(?:(?:portfolio|groww|kotak)_[a-z_]+|(?:find|research)_stocks|review_holdings|tax_check|exclude_holdings|import_order_history)\b", path.read_text()
+            r"\b(?:(?:portfolio|groww|kotak)_[a-z_]+|(?:find|research)_stocks|review_holdings|tax_check|exclude_holdings|show_dashboard|save_plan|check_plan|update_plan_step|import_order_history)\b", path.read_text()
         )) - {"portfolio_shift"}  # a chart, not a tool
         assert named and named <= tools, path.name

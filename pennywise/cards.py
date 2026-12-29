@@ -187,3 +187,27 @@ def tax_card(report: dict) -> str:
         names = ", ".join(u["symbol"] for u in report["could_not_work_out"])
         lines += ["", f"Couldn't work out: {names}"]
     return "\n".join(lines)
+
+
+def plan_card(plan: dict) -> str:
+    steps = [s for s in plan["steps"] if s["status"] != "skipped"]
+    if not steps:
+        return "No plan saved yet."
+    lines = ["| # | Step | Progress | When | Only if |", "|---|---|---|---|---|"]
+    for s in steps:
+        when = " to ".join(d for d in (s.get("not_before"), s.get("by")) if d) or "any time"
+        state = {"done": "Done", "to do": "To do"}.get(
+            s["status"], f"{_plain(s['filled'])} of {_plain(s['quantity'])} done"
+        )
+        if s.get("timing") in ("overdue", "now") and s["status"] != "done":
+            state += f" ({s['timing']})"
+        lines.append(
+            f"| {s['id']} | {s['side'].capitalize()} {_plain(s['quantity'])} {s['symbol']} "
+            f"| {state} | {when} | {s.get('condition') or '–'} |"
+        )
+    if plan["trades_today"]:
+        lines += ["", "**Confirmed by your broker today:** " + "; ".join(
+            f"{'bought' if t['side'] == 'BUY' else 'sold'} {_plain(t['quantity'])} {t['symbol']} "
+            f"at ₹{t['price']:,.2f}" for t in plan["trades_today"]
+        )]
+    return "\n".join(lines)

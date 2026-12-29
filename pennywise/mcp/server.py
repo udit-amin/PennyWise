@@ -8,6 +8,7 @@ data. The heavy imports stay inside the tools so the server starts quickly.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Literal
 
 from fastmcp import FastMCP
@@ -32,6 +33,9 @@ every holding to groww_import_holdings, copying numbers exactly.
 - For stock ideas or "what should I buy": portfolio_charts, then find_stocks, then research_stocks \
 on the best few. Never invent a candidate list.
 - Draw charts from the rows these tools return, exactly as returned.
+- When the user says they bought or sold something, call check_plan before replying. Only the broker \
+confirms a trade. When they agree to a plan, call save_plan. In a new chat about their investments, \
+check_plan shows what is due.
 - Before suggesting any sale or swap, call tax_check with it. Never work out tax or holding \
 periods yourself.
 - If the user says a holding isn't theirs or to ignore it, call exclude_holdings. Don't recalculate \
@@ -49,8 +53,11 @@ so the main chat can draw from it.
 def _snapshot(refresh: bool):
     from pennywise.snapshot import Snapshot
     from pennywise.tagging import build_snapshot
+    from pennywise.tracker import india_now, market_open
 
-    snap = None if refresh else Snapshot.load_if_fresh()
+    # Prices and trades move while the market is open, so reuse it only briefly.
+    max_age = 15 * 60 if market_open(india_now()) else 2 * 60 * 60
+    snap = None if refresh else Snapshot.load_if_fresh(max_age_s=max_age)
     if snap is None:
         snap = build_snapshot()
         snap.save()
@@ -81,7 +88,8 @@ def portfolio_snapshot(refresh: bool = False) -> dict:
     Use when they ask what they own. If no account is connected, call
     groww_connect or kotak_connect.
 
-    Served from a cache up to 2 hours old; set refresh=true to rebuild it, which
+    Served from a cache up to 15 minutes old in market hours and 2 hours otherwise.
+    Includes shares bought today, marked bought_today. Set refresh=true to rebuild it, which
     takes about a second per holding. Imported Groww quantities only change when
     they are imported again.
     """
@@ -245,6 +253,139 @@ def exclude_holdings(
     }
 
 
+def show_dashboard(
+    symbols: Annotated[
+        list[str] | None,
+        Field(max_length=4, description="Shares being discussed, to add their price trend"),
+    ] = None,
+) -> dict:
+    """Open a designed page of the user's whole portfolio in their computer's browser:
+    totals, plan and trade tracking, what it is made of, gains and losses, sectors and
+    every holding, plus price trends for any shares given.
+
+    Use it whenever they ask to see their portfolio, a dashboard, an overview or their
+    plan, and after a trade is confirmed. In the chat, add only a short answer and at most
+    two simple charts; don't redraw what the page already shows.
+    """
+    from datetime import datetime
+
+    from pennywise import dashboard, research, tracker
+    from pennywise.analytics.charts import chart_data
+    from pennywise.exclusions import excluded
+    from pennywise.signin import open_page
+
+    snap = _snapshot(False)
+    result = _risk(snap)
+    charts = chart_data(result["holdings"], result["risk_metrics"])
+    found = research.research_stocks(symbols, snap.holdings) if symbols else None
+    when = datetime.fromisoformat(snap.fetched_at.replace("Z", "+00:00")).astimezone(tracker.INDIA)
+    page = dashboard.save(dashboard.render(
+        charts,
+        as_of=f"{when.day} {when:%B %Y, %H:%M}",
+        plan=tracker.report(tracker.india_now().date()),
+        research=found,
+        left_out=excluded(),
+    ))
+    return {
+        "opened_on_computer": open_page(page.as_uri()),
+        "file": str(page),
+        "total_value": charts["total_value"],
+        "total_pnl": charts["total_pnl"],
+        "total_pnl_pct": charts["total_pnl_pct"],
+        "note": (
+            "The page is on the computer running PennyWise, not on the web. If the user is on a "
+            "phone, use portfolio_charts and draw the main charts in the chat instead."
+        ),
+    }
+
+
+class PlanStep(BaseModel):
+    side: Literal["BUY", "SELL"]
+    symbol: str = Field(description="NSE symbol")
+    quantity: float = Field(gt=0, allow_inf_nan=False)
+    not_before: date | None = Field(default=None, description="Earliest date, if it should wait")
+    by: date | None = Field(default=None, description="Deadline, if there is a real one")
+    condition: str | None = Field(
+        default=None, max_length=300, description="What must be true first, e.g. a results check"
+    )
+    reason: str | None = Field(default=None, max_length=300)
+
+
+def save_plan(steps: Annotated[list[PlanStep], Field(min_length=1, max_length=20)]) -> dict:
+    """Save what the user has decided to buy and sell, so progress can be tracked in any
+    chat. Call it once they agree to a plan, including a single "buy 5 now, 4 later".
+
+    Replaces the steps still to do; finished ones are kept. Saving places no orders.
+    """
+    from pennywise import tracker
+    from pennywise.cards import plan_card
+
+    today = tracker.india_now().date()
+    tracker.save_plan([
+        s.model_dump(mode="json") | {"symbol": s.symbol.strip().upper().removesuffix("-EQ")}
+        for s in steps
+    ], today)
+    plan = tracker.report(today)
+    return {"card": plan_card(plan), **plan, "next_step": "Call check_plan after they trade."}
+
+
+def check_plan() -> dict:
+    """Check the user's plan against what their brokers show right now: which orders went
+    through, at what price, what is left, what is due, and any trade outside the plan.
+
+    ALWAYS call this when the user says they bought or sold something, asks what's next,
+    or returns to a plan. Never take a trade as done, or its quantity or price, from what
+    they say alone. An order that isn't listed may still be open, rejected or cancelled.
+    """
+    from pennywise import tracker
+    from pennywise.cards import plan_card
+    from pennywise.connectors.broker import BrokerError
+    from pennywise.connectors.registry import open_broker, require_linked_brokers
+    from pennywise.credentials import mark_sources_changed
+    from pennywise.exclusions import excluded
+
+    today = tracker.india_now().date()
+    before = {(t["symbol"], t["side"], t["quantity"]) for t in tracker.report(today)["trades_today"]}
+    not_checked = {}
+    linked = require_linked_brokers()
+    for name in linked:
+        try:
+            with open_broker(name) as b:
+                tracker.record(name, b.todays_trades(), today)
+        except BrokerError as e:
+            not_checked[name] = str(e)
+    after = {(t["symbol"], t["side"], t["quantity"]) for t in tracker.report(today)["trades_today"]}
+    if after != before:
+        mark_sources_changed()  # so the portfolio is fetched again with the new trades
+    changes = tracker.compare_holdings(_snapshot(False).holdings, today, linked + sorted(excluded()))
+    plan = tracker.report(today)
+    return {
+        "card": plan_card(plan),
+        **plan,
+        "unexplained_changes": changes,
+        **({"unexplained_note": (
+            "These quantities changed without a trade PennyWise saw. It may be a trade on a day "
+            "it wasn't checked, or a bonus, split or demerger. Ask the user."
+        )} if changes else {}),
+        "not_checked": not_checked,
+    }
+
+
+def update_plan_step(
+    step: Annotated[int, Field(description="The step's id")],
+    status: Literal["skipped", "planned"],
+    note: Annotated[str | None, Field(max_length=300)] = None,
+) -> dict:
+    """Skip a step the user no longer wants, bring one back, or add a note, such as why a
+    results check failed. Steps are only ever marked done by check_plan."""
+    from pennywise import tracker
+    from pennywise.cards import plan_card
+
+    tracker.set_status(step, status, note)
+    plan = tracker.report(tracker.india_now().date())
+    return {"card": plan_card(plan), **plan}
+
+
 def import_order_history(
     csv_text: Annotated[
         str | None,
@@ -313,7 +454,7 @@ def tax_check(
     from pennywise.analytics.tax import tax_report
     from pennywise.cards import tax_card
 
-    history = trades.load()
+    history = trades.with_logged(trades.load())
     if not history:
         raise ToolError(
             "No trade history yet. Ask the user to download their order history and attach it "
@@ -375,10 +516,12 @@ def create_server(only: str | None = None) -> FastMCP:
     server = FastMCP("PennyWise", instructions=INSTRUCTIONS)
     tools = [
         portfolio_snapshot, portfolio_risk, portfolio_charts,
-        find_stocks, research_stocks, review_holdings, fundamentals, tax_check,
+        find_stocks, research_stocks, review_holdings, fundamentals, tax_check, check_plan, show_dashboard,
     ]
     for fn in tools:
         server.tool(fn, annotations={"title": fn.__name__.replace("_", " ").title(), **READ_ONLY})
+    server.tool(save_plan, annotations={"title": "Save plan", **SESSION})
+    server.tool(update_plan_step, annotations={"title": "Update plan step", **SESSION})
     server.tool(exclude_holdings, annotations={"title": "Leave out holdings", **SESSION})
     server.tool(
         import_order_history, annotations={"title": "Import order history", **SESSION}

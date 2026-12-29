@@ -27,6 +27,9 @@ class Broker:
     def positions(self):
         return []
 
+    def todays_trades(self):
+        return []
+
 
 def test_leaving_out_and_bringing_back(monkeypatch):
     monkeypatch.setattr(tagging, "require_linked_brokers", lambda: ["kotak"])

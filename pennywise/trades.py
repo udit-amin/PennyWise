@@ -110,3 +110,19 @@ def save(trades: list[dict]) -> None:
 def load() -> list[dict]:
     stored = creds_mod.load().get("trades") or []
     return [{**t, "date": date.fromisoformat(t["date"])} for t in stored]
+
+
+def with_logged(imported: list[dict]) -> list[dict]:
+    """The imported report plus trades PennyWise has since seen at the brokers.
+
+    Only later days are added, so a trade is never counted twice.
+    """
+    from pennywise import tracker
+
+    if not imported:
+        return []
+    last = max(t["date"] for t in imported)
+    keys = ("symbol", "isin", "side", "quantity", "value", "date")
+    return imported + [
+        {k: t[k] for k in keys} for t in tracker.logged_trades() if t["date"] > last
+    ]

@@ -75,6 +75,9 @@ def test_only_companies_outside_the_nse_list_are_looked_up(monkeypatch):
         def __exit__(self, *a):
             pass
 
+        def todays_trades(self):
+            return []
+
         def holdings_with_ltp(self):
             fund = _row("SOME FUND", 1, 50) | {"asset_class": "mutual_fund"}
             return [_row("INFY", 1, 50), _row("TINYCO", 1, 50), fund]
