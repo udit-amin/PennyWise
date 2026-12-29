@@ -1,9 +1,156 @@
 # PennyWise
 
-> Agentic portfolio advisor for retail Indian investors on Groww.
-> Talks to your live holdings, runs the risk math locally, and uses a
-> Claude reasoning loop to suggest concrete Buy / Hold / Sell / Trim
-> actions — every number backed by a tool call, not LLM training data.
+> Portfolio analysis for retail Indian investors on Groww, Kotak Neo or any NSE
+> broker. See your allocation, risk and charts in Claude, on a phone or a
+> computer, without giving anyone your broker login.
+
+## Pick a version
+
+| | For | Needs |
+|---|---|---|
+| **[Claude plugin](#claude-plugin)** | Any device, phones included | A Claude account |
+| **Desktop extension** | Signing in to Groww or Kotak Neo, and live fundamentals, in Claude Desktop | A computer |
+| **Command line** | Recommendations and a terminal chat | Python and an Anthropic API key |
+
+## Claude plugin
+
+Share a holdings statement or a screenshot and ask *"How is my portfolio doing?"*.
+Claude reads the holdings, runs PennyWise's analysis inside the chat and draws
+the charts. There is no PennyWise server, and the plugin contains no order tools.
+
+It holds two skills: `portfolio` reviews what you own, and `stock-ideas` researches
+what to buy, sell or swap.
+
+To set it up:
+
+1. On Claude's [plugins page](https://claude.ai/customize/plugins), choose
+   **Add > Add marketplace**, enter `udit-amin/PennyWise` and add **PennyWise**. Or choose
+   **Add > Upload plugin** and pick `pennywise-plugin.zip`.
+2. For a Claude Project, paste in **[PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md)**.
+3. Attach a holdings statement (in Groww: **Profile > Reports > Holdings > Stocks -
+   Holdings statement**) or screenshots, and ask away.
+
+With the desktop extension installed too, it uses your live broker data instead.
+
+Stocks outside NSE's 500 largest have no bundled sector, so Claude assigns one
+and says so. Refresh the list after NSE rebalances in March and September:
+
+```bash
+python connector/update_nse500.py
+```
+
+## Desktop extension
+
+```bash
+python connector/build.py      # → dist/pennywise.mcpb, double-click to install
+```
+
+This also builds `dist/pennywise-plugin.zip`. Install both: the extension supplies the
+data, and the plugin tells Claude how to use it. Then ask, for example:
+
+- *Connect my Groww and Kotak Neo, then show my portfolio.*
+- *I have ₹30,000 to invest. Find me good prospects.*
+- *Should I exit anything?* · *What tax would I pay if I sold half my Infosys?*
+- *Leave out the gilt funds, they aren't mine.*
+- *Show my dashboard.* · *I bought the Infosys shares. What's next?*
+
+```mermaid
+graph LR
+    You -->|ask| C[Claude<br/>conversation · charts]
+    C <-->|read-only tools| P[PennyWise extension<br/>on your computer]
+    P --> G[Groww<br/>browser login]
+    P --> K[Kotak Neo<br/>QR login]
+    P --> M[Market data<br/>Yahoo Finance · Screener · NSE list]
+```
+
+```
+PennyWise
+├── portfolio_snapshot · portfolio_risk · portfolio_charts
+├── find_stocks · research_stocks · review_holdings · fundamentals
+├── import_order_history · tax_check · exclude_holdings
+├── show_dashboard · save_plan · check_plan · update_plan_step
+├── groww_*   connect · import_holdings · status · disconnect · holdings · positions · prices
+└── kotak_*   connect · status · disconnect · holdings · positions · prices
+```
+
+Signing in opens the broker's page by itself, and Claude notices when you're done:
+
+- **Groww:** sign in and press Allow. No API key or subscription. Logins end at 6 AM
+  India time. Without a login you can share a statement or screenshot instead;
+  imports are used for 12 hours.
+- **Kotak Neo:** scan the QR code from **Profile > Web Login** in its app. It needs your
+  5-character client code the first time. Shares, ETFs and mutual funds are covered.
+
+PennyWise never sees your password, PIN or OTP.
+
+PennyWise has no order tools. What it stores is in
+`~/.pennywise/credentials.json`, readable only by you.
+
+### How stock ideas are found
+
+`find_stocks` starts from the whole Nifty 500, not a hand-picked list. It drops
+companies that lose money, earn under 10% on shareholders' money, have falling
+profits, heavy debt or weak analyst ratings, or are still falling hard. The rest
+get a score from quality (30), growth (25), value (20), analysts (15) and trend
+(10). How far a price has fallen is not an input. `research_stocks` then compares
+the best few, with red flags, analyst targets, results dates, portfolio fit and
+chart data. The score sorts evidence; it does not predict returns.
+
+Figures come from Yahoo Finance and are cross-checked against Screener.in's
+consolidated accounts.
+
+`review_holdings` puts every share you own through the same checks. A loss alone never
+counts against one, and companies with too little published data are marked "not enough
+data" instead of judged. Mutual funds and ETFs count towards your total, but PennyWise
+doesn't look inside them, so sector and size figures cover direct shares only.
+
+### Plans and trades
+
+`save_plan` remembers what you decided, with dates and conditions. `check_plan` then asks
+your brokers what really happened: how many shares, at what price, and what is left. A
+step is done only when the broker shows the trade. Shares bought today are counted straight
+away, though brokers list them as holdings only after settlement.
+
+The brokers' logins show only the current day's trades, so ask for a check on the day you
+trade. Each one is written down and also used for the tax check. Changes PennyWise can't
+explain are pointed out. Kotak Neo trades made today can't be read yet. PennyWise can't
+watch prices or send alerts.
+
+### The dashboard
+
+`show_dashboard` opens one page in your browser with your totals, plan, what you own, gains
+and losses, sectors, every holding, and price trends for the shares you're discussing. It
+is a file on your computer (`~/.pennywise/dashboard.html`), readable only by you.
+
+### Tax on a sale
+
+Groww's login doesn't share past trades. Attach Groww's order history report to the chat
+and `tax_check` splits each holding into short-term and long-term gains, estimates the
+tax on a sale and shows when waiting would cut it. Purchases are matched oldest first. If
+the trades don't add up to what you hold, because of an old report or a bonus, split or
+demerger, it says so and gives no figure. Start the report before your very first
+purchase, or it warns that the year's totals are incomplete. It is an estimate, not a tax
+return, and uses the rates for tax year 2026-27.
+
+PennyWise never looks for files on your computer. It reads a report only when you share it.
+
+### About the Groww login
+
+PennyWise signs in to Groww's own connector (`mcp.groww.in`) at the address Groww
+[publishes for apps on a computer](https://tech.groww.in/building-groww-mcp-a-technical-deep-dive-into-ai-powered-portfolio-intelligence-beea42be67f1).
+
+- Groww's page asks for permission to place orders, and there is no read-only
+  choice. PennyWise only reads holdings, positions and prices, but anyone who got
+  hold of the saved login could do more, so keep it on your own computer.
+- The login link only opens on the computer running PennyWise, so it can't be hosted on a
+  server. Claude's cloud and phone chats can reach the extension only while that
+  computer is linked and the Claude desktop app is open.
+- Groww allows 5 logins at a time, and PennyWise can't end one early. A working login is
+  reused, so don't disconnect without a reason.
+- Groww could change this without notice. PennyWise checks before opening the
+  login page and says so if it no longer works.
+
+## Command line
 
 ```
 $ uv run pennywise chat
@@ -15,51 +162,33 @@ alone are 22%. Trimming RECLTD to ~10% and adding one IT or Healthcare
 name (both currently <3%) would bring HHI under 0.15.
 ```
 
-## How auth works
+```bash
+git clone https://github.com/udit-amin/PennyWise.git
+cd PennyWise
+uv sync
+echo "ANTHROPIC_API_KEY=sk-ant-…" >> .env
 
-**CLI (single user):** link your Groww API credentials once via
-`pennywise login groww`. Everything is stored in
-`~/.pennywise/credentials.json`; tokens auto-refresh at 6 AM IST daily.
-
-**API / web (multi-user):** uses **Google OAuth** as the identity layer.
-Sign in with Google → receive a PennyWise JWT → use it for all API
-calls. Groww credentials are linked to your Google identity and stored
-in DynamoDB.
-
-## Why this exists
-
-The Groww app shows what you own. It doesn't tell you whether you're
-over-exposed to financials, whether your tech name's RSI is in oversold
-territory, or which mid-cap candidate would best plug the gap between
-your equity and the broad market. PennyWise does — and shows its work.
-
-## Architecture
-
-```mermaid
-graph LR
-    subgraph CLI ["CLI  (single user)"]
-        A1[pennywise login groww] --> A2[credentials.json<br/>auto-refresh at 6 AM IST]
-        A2 --> A3[snapshot · risk · recommend · chat]
-    end
-
-    subgraph API ["API  (multi-user · Docker)"]
-        B1[Google OAuth] --> B2[DynamoDB<br/>users · sessions · jobs]
-        B2 --> B3[FastAPI + JWT]
-        B3 --> B4[WebSocket chat]
-    end
-
-    A3 & B3 --> C[Connectors<br/>Groww · Screener · yfinance · Moneycontrol]
-    C --> D[Analytics<br/>HHI · sector · mcap · gaps]
-    D --> E[LangGraph workflow]
-    E --> F[Claude — Synthesizer + Critic<br/>extended thinking]
+pennywise login groww      # sign in in the browser; or: pennywise login kotak
+pennywise snapshot         # fetch + tag your holdings (~20s)
+pennywise chat             # ask anything
 ```
+
+| Command | What it does |
+|---|---|
+| `pennywise login groww` | Sign in to Groww in the browser. |
+| `pennywise login kotak` | Sign in to Kotak Neo by scanning a QR code with its app. |
+| `pennywise snapshot` | Read holdings from every linked broker, merge them per symbol, add prices, sector and market cap, and save to `~/.pennywise/snapshot.json`. |
+| `pennywise risk` | HHI, sector mix, market-cap mix and gaps, with commentary. |
+| `pennywise recommend` | The full workflow: candidates → fundamentals → technicals → news → synthesis → critique. Its candidates come from a short built-in list; for a whole-market screen use `find_stocks` in Claude. |
+| `pennywise chat` | Interactive chat with tool access to your portfolio. |
+| `pennywise mcp` | Run the desktop extension's server for other local MCP clients (`--only groww` or `--only kotak` for one broker). |
 
 ### Recommendation pipeline
 
 ```mermaid
 graph TD
-    A[Snapshot<br/>Groww holdings + Screener tags] --> B[Risk engine<br/>HHI · sector · mcap · gaps]
-    B --> C[Candidate picker<br/>Nifty 500 universe]
+    A[Snapshot<br/>holdings + Screener tags] --> B[Risk engine<br/>HHI · sector · mcap · gaps]
+    B --> C[Candidate picker<br/>short built-in list]
     C --> D[Fundamentals<br/>Screener.in]
     D --> E[Technicals<br/>yfinance]
     E --> F[News<br/>Moneycontrol RSS]
@@ -71,84 +200,6 @@ graph TD
     style G fill:#7c5cff,color:#fff
     style H fill:#7c5cff,color:#fff
 ```
-
-Three design choices worth calling out:
-
-- **Two surfaces.** The CLI is single-user and only needs Groww credentials
-  (`pennywise login groww`, run once). The API/Docker backend is multi-user
-  and uses Google OAuth → PennyWise JWT for identity.
-
-- **Reasoning models on the analytical nodes.** Synthesis and critique
-  are the two places where Claude has to weigh many signals at once; we
-  give them extended-thinking budgets so they can plan internally before
-  emitting the final recommendation. Every other node is pure Python.
-
-- **Snapshot persistence.** `pennywise snapshot` does the slow, network-
-  heavy tagging once; downstream commands (`risk`, `recommend`, `chat`)
-  read the on-disk snapshot and finish in seconds. Re-tagging is opt-in
-  via `--fresh`.
-
-## Quickstart
-
-### CLI (single user, local)
-
-```bash
-git clone https://github.com/udit-amin/PennyWise.git
-cd PennyWise
-uv sync
-echo "ANTHROPIC_API_KEY=sk-ant-…" >> .env
-
-pennywise login groww      # link your Groww account (checksum or TOTP — see below)
-pennywise snapshot         # fetch + tag your holdings (~30-60s the first time)
-pennywise chat             # ask anything
-```
-
-### API + Docker (multi-user, with web frontend)
-
-```bash
-# Fill .env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ANTHROPIC_API_KEY
-# Add http://localhost:8000/api/auth/google/callback as an authorised
-# redirect URI (Web app type) in Google Cloud Console.
-
-docker-compose up          # API on :8000, DynamoDB-local on :8042
-
-# In browser:
-# → http://localhost:8000/login
-# → Sign in with Google → PennyWise JWT shown on screen
-
-# Link your Groww account (Authorization: Bearer <jwt>):
-# POST /api/auth/groww-credentials  {"api_key": "…", "api_secret": "…"}
-```
-
-API docs auto-generate at `http://localhost:8000/docs`.
-
-To run the API without Docker:
-
-```bash
-uv sync
-uv run uvicorn pennywise.api.app:create_app --factory --reload
-```
-
-## CLI commands
-
-| Command | What it does |
-|---|---|
-| `pennywise login groww` | Link your Groww account. Prompts for API credentials and stores them in `~/.pennywise/credentials.json`. Two auth methods — see below. |
-| `pennywise snapshot` | Fetch Groww holdings + LTP, tag every ticker with sector / industry / market cap from Screener, persist to `~/.pennywise/snapshot.json`. |
-| `pennywise risk` | Read snapshot, compute HHI / sector mix / market-cap mix / gaps, generate LLM commentary. |
-| `pennywise recommend` | Run the full LangGraph workflow: candidate pick → fundamentals → technicals → news → synthesis → critique → finalize. |
-| `pennywise chat` | Interactive REPL. Claude has tool access to your portfolio. |
-
-### Groww auth methods
-
-`pennywise login groww` asks you to choose between two methods:
-
-| Method | Setup | Refresh |
-|---|---|---|
-| **Checksum** (recommended) | API Key + Secret from your Groww developer account | Fully automatic — run once |
-| **TOTP** | API Key + base32 secret (the string shown next to the QR code on Groww's TOTP setup screen, e.g. `GJ4AHT26…`) | Fully automatic — PennyWise generates the 6-digit codes from the stored secret |
-
-Both methods auto-refresh daily at 6:00 AM IST (when Groww rotates tokens). No daily re-login required for either.
 
 ### Session persistence
 
@@ -192,71 +243,20 @@ pennywise chat --verbose       # trace every tool call
 pennywise chat --no-reasoning  # skip extended thinking
 ```
 
-## API endpoints
-
-All endpoints require `Authorization: Bearer <pennywise-jwt>` (except `/health` and `/login`).
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/login` | Sign-in page with Google button |
-| GET | `/health` | Health check |
-| GET | `/api/auth/google/start` | Redirect to Google OAuth |
-| GET | `/api/auth/google/callback` | Browser OAuth callback → HTML page with JWT |
-| POST | `/api/auth/google/callback` | JSON OAuth callback (for JS frontends) |
-| GET | `/api/auth/me` | Current user info |
-| POST | `/api/auth/groww-credentials` | Link Groww API credentials to account |
-| GET | `/api/portfolio/holdings` | Holdings with sector + P&L |
-| GET | `/api/portfolio/risk` | Concentration / risk metrics |
-| GET | `/api/tools/technicals/{symbol}` | Live technical indicators |
-| GET | `/api/tools/fundamentals/{symbol}` | Live fundamentals from Screener |
-| GET | `/api/tools/news/{symbol}` | Recent Moneycontrol headlines |
-| POST | `/api/recommendations` | Start recommendation workflow (async job) |
-| GET | `/api/recommendations/{job_id}` | Poll job status |
-| WebSocket | `/api/chat/ws?token=<jwt>` | Streaming chat with tool calls |
-
-## MCP integration (optional)
-
-Register PennyWise alongside Groww's official MCP server in
-`~/.claude.json` so prompts inside any Claude Code session can invoke
-the same tools:
-
-```json
-{
-  "mcpServers": {
-    "groww": {
-      "command": "npx",
-      "args": ["-y", "@groww/mcp"],
-      "env": { "GROWW_API_TOKEN": "<bearer>" }
-    },
-    "pennywise": {
-      "command": "uv",
-      "args": ["run", "python", "-m", "pennywise.mcp.server"],
-      "cwd": "/absolute/path/to/PennyWise"
-    }
-  }
-}
-```
-
 ## Configuration
 
-All knobs live in `.env` (copy from `.env.example`):
+Only the command line needs settings. They live in `.env` (copy from
+`.env.example`):
 
 | Var | Default | Meaning |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Required for `risk`, `recommend`, `chat`. |
-| `GROWW_API_TOKEN` | — | Pre-minted daily Groww token (alternative to running `pennywise login groww`). |
 | `PENNYWISE_LLM_MODEL` | `claude-opus-4-7` | Claude model id. Sonnet-class models also work and cost ~3× less. |
 | `PENNYWISE_REASONING_EFFORT` | `medium` | Adaptive-thinking effort for Synthesizer / Critic (`low` / `medium` / `high`). |
 | `PENNYWISE_HHI_FLAG` | `0.25` | HHI threshold for the "concentrated" flag. |
 | `PENNYWISE_TOP_NAME_FLAG` | `0.20` | Single-name weight that triggers a TRIM suggestion. |
-| `PENNYWISE_LARGE_CAP_FLOOR_CR` | `80000` | AMFI top-100 floor (H1 2025). |
-| `PENNYWISE_MID_CAP_FLOOR_CR` | `28000` | AMFI top-250 floor (H1 2025). |
-| `GOOGLE_CLIENT_ID` | — | Google OAuth client ID. |
-| `GOOGLE_CLIENT_SECRET` | — | Google OAuth client secret. |
-| `GOOGLE_REDIRECT_URI` | `http://localhost:8000/api/auth/google/callback` | Redirect URI registered in Google Cloud Console (API backend). For CLI, register `http://localhost:18765/callback` separately. |
-| `JWT_SECRET` | `pennywise-dev-secret-change-me` | JWT signing secret for the API backend. Change this in production. |
-| `DYNAMODB_ENDPOINT` | — | DynamoDB-local URL (`http://localhost:8042`); leave unset for real AWS. |
-| `CORS_ORIGINS` | `localhost:3000,5173` | Comma-separated allowed origins for the API. |
+| `PENNYWISE_LARGE_CAP_FLOOR_CR` | `80000` | Large-cap cut-off for companies outside the Nifty 500 list. |
+| `PENNYWISE_MID_CAP_FLOOR_CR` | `28000` | Mid-cap cut-off for companies outside the Nifty 500 list. |
 
 Refresh the market-cap floors biannually from
 [amfiindia.com → Categorization of Stocks][amfi].
@@ -269,47 +269,36 @@ Refresh the market-cap floors biannually from
 uv run pytest -q
 ```
 
-73 tests, all offline — mocked HTTP responses and inline HTML fixtures,
-no live calls.
+All tests run offline, with mocked HTTP responses and inline fixtures.
 
 ## Project layout
 
 ```
+plugin/                    # Claude plugin: two skills, offline script, NSE 500 list
+connector/                 # builds both packages; refreshes the NSE list
 pennywise/
-├── cli.py                 # typer entrypoint
-├── chat.py                # interactive REPL + tool definitions
-├── config.py              # .env loading
-├── credentials.py         # ~/.pennywise/credentials.json store + TOTP generation
-├── login.py               # pennywise login groww / google flows
-├── snapshot.py            # on-disk portfolio cache
-├── tagging.py             # build_snapshot() — holdings + LTP + Screener tags
-├── connectors/            # groww / screener / yfinance / moneycontrol
-├── analytics/             # pure-python risk math, sector canonicalisation
-├── agents/                # one node per workflow step
-│   ├── _llm.py            # shared structured-output helper (with reasoning)
-│   ├── strategy_synthesizer.py
-│   ├── strategy_critic.py
-│   └── …
-├── graph/                 # LangGraph state + workflow wiring
-├── api/                   # FastAPI backend
-│   ├── app.py             # application factory + /login page
-│   ├── auth.py            # Google OAuth + JWT
-│   ├── db.py              # DynamoDB persistence
-│   ├── streaming.py       # WebSocket chat adapter
-│   ├── background.py      # thread-pool job runner
-│   ├── models.py          # Pydantic request/response schemas
-│   └── routes/            # auth, portfolio, tools, chat, recommendations
-├── mcp/                   # FastMCP server exposing tools
-└── data/
-    └── universe.csv       # static Nifty-universe candidate pool
+├── mcp/                   # desktop extension: tools and per-broker sub-servers
+├── connectors/
+│   ├── broker.py          # the interface every broker implements
+│   ├── registry.py        # which brokers exist and which are linked
+│   ├── groww_account.py   # Groww browser login
+│   ├── groww_import.py    # Groww holdings from a statement
+│   ├── kotak.py           # Kotak Neo QR login
+│   ├── hosted.py          # client for the brokers' own MCP servers
+│   └── …                  # screener / yfinance / moneycontrol
+├── research.py            # market screen, stock research, holdings review
+├── trades.py              # reads an order history report you share
+├── tagging.py             # build_snapshot(): holdings + prices + sectors
+├── listings.py            # NSE's sector and size for each company
+├── exclusions.py          # holdings you've asked to leave out
+├── cards.py               # short summary tables
+├── dashboard.py           # the designed page, drawn as plain HTML and SVG
+├── tracker.py             # the plan, and trades confirmed by the brokers
+├── signin.py              # opens the page, notices when you're done
+├── credentials.py · snapshot.py   # what's kept in ~/.pennywise
+├── analytics/             # pure-Python maths (risk, charts, tax); copied into the plugin
+└── cli.py · chat.py · agents/ · graph/   # command line and its workflow
 ```
-
-## Roadmap
-
-- [ ] Live AMFI category lookup instead of threshold-based mcap bucketing.
-- [ ] XIRR + dividend history (Groww publishes both via the portfolio API).
-- [ ] Optional Streamlit dashboard for the chat surface.
-- [ ] Per-user snapshot persistence in the API (currently uses the shared CLI snapshot).
 
 ## License
 

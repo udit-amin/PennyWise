@@ -1,0 +1,25 @@
+{
+  "manifest_version": "0.4",
+  "name": "pennywise",
+  "display_name": "PennyWise",
+  "version": "0.1.0",
+  "description": "Ask about your Groww and Kotak Neo portfolio: holdings, risk and charts.",
+  "long_description": "Connects your Indian brokerage accounts to Claude. Sign in to Groww or Kotak Neo from the chat with your normal login; no API keys needed. PennyWise cannot place orders.",
+  "author": { "name": "Udit Amin" },
+  "repository": { "type": "git", "url": "https://github.com/udit-amin/PennyWise" },
+  "license": "MIT",
+  "keywords": ["portfolio", "groww", "kotak-neo", "nse", "investing"],
+  "server": {
+    "type": "uv",
+    "entry_point": "pennywise/mcp/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "--no-dev", "python", "-m", "pennywise.mcp.server"]
+    }
+  },
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": ["darwin", "linux", "win32"],
+    "runtimes": { "python": ">=3.11" }
+  }
+}

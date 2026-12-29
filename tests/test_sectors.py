@@ -49,3 +49,9 @@ def test_unknown_returns_unknown():
     assert canonicalize_sector(None) == "unknown"
     assert canonicalize_sector("") == "unknown"
     assert canonicalize_sector("Some weird new industry") == "unknown"
+
+
+def test_bucket_names_map_to_themselves():
+    from pennywise.analytics.sectors import CANONICAL
+
+    assert {name: canonicalize_sector(name) for name in CANONICAL} == {n: n for n in CANONICAL}

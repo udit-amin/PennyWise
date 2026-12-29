@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pennywise.connectors.groww import GrowwConnector
 from pennywise.graph.state import PortfolioState
 from pennywise.snapshot import Snapshot
 from pennywise.tagging import build_snapshot
@@ -22,7 +21,5 @@ def portfolio_manager_node(state: PortfolioState) -> PortfolioState:
 def portfolio_manager_node_live(state: PortfolioState) -> PortfolioState:
     """Force a live re-fetch even if a snapshot exists. Currently unused;
     handy if you ever want a 'no-cache' workflow entry point."""
-    with GrowwConnector() as g:
-        holdings = g.holdings_with_ltp()
-        positions = g.positions()
-    return {"holdings": holdings, "positions": positions}
+    snap = build_snapshot()
+    return {"holdings": list(snap.holdings), "positions": list(snap.positions)}

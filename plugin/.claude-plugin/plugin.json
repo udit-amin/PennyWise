@@ -1,0 +1,10 @@
+{
+  "name": "pennywise",
+  "version": "0.1.0",
+  "description": "Understand your Indian stock portfolio: allocation, risk and charts from a holdings statement or screenshot. No broker login or API key needed.",
+  "author": { "name": "Udit Amin" },
+  "homepage": "https://github.com/udit-amin/PennyWise",
+  "repository": "https://github.com/udit-amin/PennyWise",
+  "license": "MIT",
+  "keywords": ["portfolio", "groww", "kotak-neo", "nse", "investing"]
+}

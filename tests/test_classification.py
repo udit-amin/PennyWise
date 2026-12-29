@@ -29,3 +29,9 @@ def test_sector_fallback_when_symbol_inconclusive():
 def test_missing_symbol():
     assert asset_class(None) == "unknown"
     assert asset_class("") == "unknown"
+
+
+def test_funds_are_recognised_by_isin_or_index_name():
+    assert asset_class("MOSMALL250") == "etf"
+    assert asset_class("SOMEFUND", isin="INF247L01AB1") == "etf"
+    assert asset_class("MIDHANI", isin="INE099Z01011") == "stock"

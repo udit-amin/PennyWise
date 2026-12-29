@@ -4,6 +4,7 @@ from pennywise.analytics.risk import analyze_portfolio, gaps
 from pennywise.analytics.sectors import canonicalize_sector
 from pennywise.config import load
 from pennywise.graph.state import PortfolioState
+from pennywise.listings import apply_listing
 
 
 def _enrich_with_fundamentals(holdings: list[dict], fundamentals: dict[str, dict]) -> list[dict]:
@@ -23,6 +24,7 @@ def _enrich_with_fundamentals(holdings: list[dict], fundamentals: dict[str, dict
             sector = canonicalize_sector(sym)
         h["sector"] = sector
         h["market_cap_cr"] = f.get("market_cap_cr")
+        apply_listing(h)
     return holdings
 
 

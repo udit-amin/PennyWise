@@ -9,16 +9,22 @@ a few conventions worth knowing before opening a PR.
 git clone https://github.com/udit-amin/PennyWise.git
 cd PennyWise
 uv sync
-cp .env.example .env  # fill in keys; only ANTHROPIC_API_KEY is needed for tests
-uv run pytest -q
+uv run pytest -q          # needs no keys, logins or network
 ```
 
 ## Architecture rules of thumb
 
-- **Tests must not hit the network.** Use the fixtures under
-  `tests/fixtures/` (or add new ones from real responses). Anything that
-  needs a live API goes behind a `pytest.mark.live` marker and is
-  excluded from the default run.
+- **Tests must not hit the network, open a browser or touch real logins.**
+  `tests/conftest.py` gives every test a throwaway home folder. Fake replies should copy
+  the shape of real ones, with invented values. Never commit someone's real holdings,
+  client codes or tokens.
+- **Read-only, always.** No tool may place, change or cancel an order, even where a
+  broker's login would allow it.
+- **Fail loudly, never guess.** If a broker's reply or a report isn't recognised, raise a
+  clear error that names fields, not values. A wrong portfolio is worse than none.
+- **Only use what the user hands over.** Never search their computer for files.
+- **Keep broker replies away from the assistant.** Their MCP servers send instructions
+  and session ids along with data. Parse, rename and return only the data.
 - **One concern per agent node.** If a node grows to do two things
   (e.g. fetch + transform), split it. The graph in
   `pennywise/graph/workflow.py` should read like a sentence.
@@ -35,15 +41,25 @@ uv run pytest -q
 - `from __future__ import annotations` at the top of new modules.
 - Imports sorted: stdlib, third-party, local — blank lines between.
 
-## Adding a connector
+## Adding a broker
 
-1. Add the HTTP client under `pennywise/connectors/<name>.py`.
-2. Record a real response into `tests/fixtures/<name>/`.
-3. Write a parser test that loads the fixture and asserts the parsed
-   shape — no live calls.
-4. Wire it into an agent node only after the parser is green.
+1. Subclass `Broker` in `pennywise/connectors/<name>.py`: `is_linked`, `holdings`,
+   `positions`, `ltp`, `close`. Raise `BrokerLoginRequired` when a session ends.
+2. List it in `BROKERS` in `registry.py`, and say how to link it in `_HOW_TO_LINK`.
+3. Add its sign-in tools in `mcp/broker_server.py`. The data tools come for free.
+4. Test sign-in, expiry, an empty account and an unrecognised reply.
 
-## Adding a chat tool
+## Changing what Claude does
+
+- Tools and their descriptions are in `pennywise/mcp/`; the steps Claude follows are in
+  `plugin/skills/*/SKILL.md`; the short nudge is in `PROJECT_INSTRUCTIONS.md`. Keep all
+  three in step. A test checks that every tool they name exists.
+- After changing `pennywise/analytics/` or the NSE list, run
+  `python connector/build.py`, which refreshes the plugin's copy. A test fails if you
+  forget.
+- Try the change in a real Claude chat, and paste a before/after in the PR.
+
+## Adding a command-line chat tool
 
 1. Define a `tool_<name>(...)` pure function in `pennywise/chat.py`.
 2. Add a matching entry to `TOOL_SPECS` (JSONSchema for inputs) and
@@ -54,12 +70,12 @@ uv run pytest -q
    tool before stating numbers — no prompt edit needed unless the new
    tool is non-obvious to use.
 
-## Refreshing AMFI market-cap floors
+## Yearly and half-yearly upkeep
 
-Twice a year (Jan / Jul) AMFI republishes the top-100 and top-250
-cutoffs. Update the defaults in `pennywise/config.py` and the comment
-in `.env.example` accordingly. The values for H1 2025 are 80,000 Cr /
-28,000 Cr.
+- **March and September:** NSE rebalances its indices. Run
+  `python connector/update_nse500.py`, then `python connector/build.py`.
+- **After each Budget:** check the rates, allowance and holding period in
+  `pennywise/analytics/tax.py`.
 
 ## Pull requests
 

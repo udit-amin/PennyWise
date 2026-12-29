@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 from bs4 import BeautifulSoup
@@ -19,6 +19,10 @@ class Fundamentals:
     industry: str | None        # most-specific GICS-style industry label (used for canonicalisation)
     broad_sector: str | None    # GICS top-level sector (e.g. "Energy", "Financials")
     sector: str | None          # mid-level sector (e.g. "Oil, Gas & Consumable Fuels")
+    sales_growth_3y: float | None = None   # compounded, % a year
+    profit_growth_3y: float | None = None
+    concerns: list[str] = field(default_factory=list)  # Screener's own "cons"
+    yearly_profit: dict[str, float] = field(default_factory=dict)  # {"2026": Rs crore}
 
 
 # Process-level cache. Screener fundamentals barely change intraday and the
@@ -93,9 +97,15 @@ class ScreenerScraper:
         cached = _CACHE.get(ticker)
         if cached is not None:
             return cached
-        r = self._get(f"{self.BASE}/{ticker}/")
-        r.raise_for_status()
-        f = self._parse(ticker, r.text)
+        # Group ("consolidated") accounts are what a shareholder owns. The plain
+        # page shows the parent company alone, which can be far off. Companies
+        # without subsidiaries have an empty consolidated page.
+        r = self._get(f"{self.BASE}/{ticker}/consolidated/")
+        f = self._parse(ticker, r.text) if r.is_success else None
+        if f is None or (f.pe is None and f.roe is None):
+            r = self._get(f"{self.BASE}/{ticker}/")
+            r.raise_for_status()
+            f = self._parse(ticker, r.text)
         _CACHE[ticker] = f
         return f
 
@@ -118,17 +128,67 @@ class ScreenerScraper:
         broad_industry = _by_title("Broad Industry")
         industry = _by_title("Industry") or broad_industry or sector or broad_sector
 
+        # Screener's default page lists neither ratio, so work them out.
+        pb = cls._to_float(ratios.get("Price to book value"))
+        price, book = (cls._to_float(ratios.get(k)) for k in ("Current Price", "Book Value"))
+        if pb is None and price and book and book > 0:
+            pb = round(price / book, 2)
+        debt_to_equity = cls._to_float(ratios.get("Debt to equity"))
+        if debt_to_equity is None:
+            latest = cls._latest_balance_sheet(soup)
+            equity = (latest.get("equity capital") or 0) + (latest.get("reserves") or 0)
+            if latest.get("borrowings") is not None and equity > 0:
+                debt_to_equity = round(latest["borrowings"] / equity, 2)
+
         return Fundamentals(
             ticker=ticker,
             pe=cls._to_float(ratios.get("Stock P/E")),
-            pb=cls._to_float(ratios.get("Price to book value")),
-            debt_to_equity=cls._to_float(ratios.get("Debt to equity")),
+            pb=pb,
+            debt_to_equity=debt_to_equity,
             roe=cls._to_float(ratios.get("ROE")),
             market_cap_cr=cls._to_float(ratios.get("Market Cap")),
             industry=industry,
             broad_sector=broad_sector,
             sector=sector,
+            sales_growth_3y=cls._three_year(soup, "Compounded Sales Growth"),
+            profit_growth_3y=cls._three_year(soup, "Compounded Profit Growth"),
+            yearly_profit=cls._yearly_profit(soup),
+            concerns=[li.get_text(" ", strip=True) for li in soup.select("#analysis .cons li")][:4],
         )
+
+    @classmethod
+    def _yearly_profit(cls, soup: BeautifulSoup) -> dict[str, float]:
+        """Net profit for the last five full years, oldest first."""
+        table = soup.select_one("#profit-loss table")
+        if table is None:
+            return {}
+        years = [th.get_text(strip=True)[-4:] for th in table.select("thead th")][1:]
+        for row in table.select("tbody tr"):
+            cells = [c.get_text(strip=True) for c in row.select("td")]
+            if cells and cells[0].rstrip("+\xa0 ").lower() == "net profit":
+                # The last column can be "TTM", which isn't a year.
+                pairs = [(y, cls._to_float(v)) for y, v in zip(years, cells[1:]) if y.isdigit()]
+                return {y: v for y, v in pairs[-5:] if v is not None}
+        return {}
+
+    @classmethod
+    def _three_year(cls, soup: BeautifulSoup, title: str) -> float | None:
+        for table in soup.select("table.ranges-table"):
+            if title in table.get_text():
+                for row in table.select("tr"):
+                    cells = [c.get_text(strip=True) for c in row.select("td")]
+                    if len(cells) == 2 and cells[0].startswith("3 Years"):
+                        return cls._to_float(cells[1])
+        return None
+
+    @classmethod
+    def _latest_balance_sheet(cls, soup: BeautifulSoup) -> dict[str, float | None]:
+        out = {}
+        for row in soup.select("#balance-sheet table tbody tr"):
+            cells = [c.get_text(strip=True) for c in row.select("td")]
+            if len(cells) > 1:
+                out[cells[0].rstrip("+\xa0 ").lower()] = cls._to_float(cells[-1])
+        return out
 
     def close(self) -> None:
         self._client.close()
